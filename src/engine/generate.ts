@@ -1,5 +1,5 @@
-import { block } from './blocks';
-import { DX, DZ, Grid, Rng, opp, type Cell } from './grid';
+import { block, hasBlock } from './blocks';
+import { DX, DZ, Grid, Rng, key, opp, type Cell } from './grid';
 import { exterior } from './exterior';
 import { interior, type Room } from './interior';
 import { makePlan } from './plans';
@@ -14,6 +14,10 @@ export interface Build { id: BuildId; cells: Cell[]; steps: Step[]; materials: [
 export const cost = (c: Cell) => ((block(c.b).shape === 'door' || block(c.b).shape === 'bed') && c.h === 1 ? 0 : 1);
 export const itemId = (id: string) => (id === 'wall_torch' ? 'torch' : id.replace(/_wall_(banner|sign)$/, '_$1'));
 
+/** The block that stands for an item in a list: a sign you carry is drawn as the sign on the wall. */
+export const itemBlock = (id: string) => (hasBlock(id) ? id : id.replace(/_(sign|banner)$/, '_wall_$1'));
+export const itemName = (id: string) => block(itemBlock(id)).name.replace(/ wall (sign|banner)$/, ' $1');
+
 const SOIL = new Set(['grass_block', 'dirt', 'coarse_dirt', 'podzol', 'moss_block', 'mud', 'farmland']);
 /** Could a player place this right now, given what already stands? */
 export function placeable(g: { get: Grid['get'] }, c: Cell, ground: string): boolean {
@@ -27,13 +31,14 @@ export function placeable(g: { get: Grid['get'] }, c: Cell, ground: string): boo
   return y <= 0 || [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, e]) => !!at(x + a, y + b, z + e));
 }
 
-export interface Raw { shell: Shell; rooms: Room[]; dropped: Cell[]; /** Outside blocks that had to wait for an inside step before anything held them up. */ late: Cell[] }
+export interface Raw { shell: Shell; rooms: Room[]; dropped: Cell[]; /** Outside blocks that had to wait for an inside step before anything held them up. */ late: Cell[]; /** Blocks that waited for a later step: the title of the step that asked for them, then of the one that placed them. */ moved: [string, string][] }
 export function generateRaw(id: BuildId): Build & Raw {
   const style = styleById(id.style), r = new Rng(id.seed);
   const plan = makePlan(style, id.type, id.v, r);
   const s = new Shell(style, plan, id.v, r, id.type);
   s.foundation(); s.walls(); s.roofs(); exterior(s);
   const rooms = interior(s);
+  s.footings();
 
   // Phases are ordered; steps keep their order inside a phase. (sort is stable)
   const order = s.steps.map((st, i) => ({ st, i })).sort((a, b) => PHASES.indexOf(a.st.phase) - PHASES.indexOf(b.st.phase));
@@ -41,9 +46,16 @@ export function generateRaw(id: BuildId): Build & Raw {
   const buckets: Cell[][] = order.map(() => []);
   for (const c of s.g.cells.values()) { c.step = rank.get(c.step)!; buckets[c.step].push(c); }
 
-  const built = new Grid(), cells: Cell[] = [], steps: Step[] = [], late: Cell[] = [], inside = PHASES.indexOf('floors');
+  const built = new Grid(), cells: Cell[] = [], steps: Step[] = [], late: Cell[] = [], moved: [string, string][] = [], inside = PHASES.indexOf('floors');
   let carry: Cell[] = [];
-  buckets.forEach((bucket, n) => {
+  // Some wings have to be roofed before the hall between them, so take the first roof that can be finished now.
+  const roofs = order.flatMap((o, n) => (o.st.phase === 'roof' ? [n] : []));
+  const stuck = (n: number) => {
+    const mine = new Grid(), both = { get: (x: number, y: number, z: number) => built.get(x, y, z) ?? mine.get(x, y, z) };
+    for (let todo = buckets[n]; ;) { const rest = todo.filter((c) => { if (!placeable(both, c, style.ground)) return true; mine.cells.set(key(c.x, c.y, c.z), c); return false; }); if (rest.length === todo.length) return rest.length; todo = rest; }
+  };
+  for (let i = 0; i < order.length; i++) {
+    const n = order[i].st.phase === 'roof' ? roofs.splice(Math.max(0, roofs.findIndex((q) => !stuck(q))), 1)[0] : i, bucket = buckets[n];
     const info = order[n].st, from = cells.length;
     let todo = [...carry, ...sortFor(info.phase, bucket)];
     carry = [];
@@ -52,17 +64,21 @@ export function generateRaw(id: BuildId): Build & Raw {
       for (const c of todo) {
         if (placeable(built, c, style.ground)) {
           if (PHASES.indexOf(info.phase) >= inside && PHASES.indexOf(order[c.step].st.phase) < inside) late.push(c);
-          c.step = steps.length; built.cells.set((c.y + 8) * 65536 + (c.z + 128) * 256 + c.x + 128, c); cells.push(c); }
+          if (c.step !== n) moved.push([order[c.step].st.title, info.title]);
+          c.step = steps.length; built.cells.set(key(c.x, c.y, c.z), c); cells.push(c); }
         else later.push(c);
       }
       if (later.length === todo.length || !later.length) { carry = later; break; }
       todo = later;
     }
-    if (cells.length > from) steps.push({ ...info, from, to: cells.length, needs: count(cells.slice(from)) });
-  });
+    if (cells.length > from) {
+      const { say, ...rest } = info, mine = cells.slice(from), ids = new Set(mine.map((c) => c.b));
+      steps.push({ ...rest, text: say ? say((id) => ids.has(id)) : info.text, from, to: cells.length, needs: count(mine) });
+    }
+  }
   const xs = cells.map((c) => c.x), ys = cells.map((c) => c.y), zs = cells.map((c) => c.z);
   const min: [number, number, number] = [Math.min(...xs), 0, Math.min(...zs)], max: [number, number, number] = [Math.max(...xs), Math.max(...ys), Math.max(...zs)];
-  return { id, cells, steps, materials: count(cells), size: { w: max[0] - min[0] + 1, h: max[1] + 1, d: max[2] - min[2] + 1 }, ground: style.ground, min, max, core: coreOf(s), shell: s, rooms, dropped: carry, late };
+  return { id, cells, steps, materials: count(cells), size: { w: max[0] - min[0] + 1, h: max[1] + 1, d: max[2] - min[2] + 1 }, ground: style.ground, min, max, core: coreOf(s), shell: s, rooms, dropped: carry, late, moved };
 }
 function coreOf(s: Shell): [number, number, number, number] {
   const f = [...s.footprint(1)], x = f.map(ux), z = f.map(uz);

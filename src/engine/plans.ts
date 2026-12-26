@@ -28,17 +28,17 @@ export const TYPES: { id: TypeId; label: string; plural: string }[] = [
   { id: 'manor', label: 'Mansion', plural: 'Mansions' },
   { id: 'tower', label: 'Tower', plural: 'Towers' },
   { id: 'shop', label: 'Shop', plural: 'Shops' },
-  { id: 'tavern', label: 'Tavern or restaurant', plural: 'Taverns and restaurants' },
+  { id: 'tavern', label: 'Tavern', plural: 'Taverns' },
   { id: 'smithy', label: 'Workshop', plural: 'Workshops' },
   { id: 'library', label: 'Library', plural: 'Libraries' },
-  { id: 'temple', label: 'Temple or church', plural: 'Temples and churches' },
+  { id: 'temple', label: 'Temple', plural: 'Temples' },
   { id: 'castle', label: 'Castle', plural: 'Castles' },
   { id: 'barn', label: 'Barn', plural: 'Barns' },
   { id: 'greenhouse', label: 'Greenhouse', plural: 'Greenhouses' },
   { id: 'warehouse', label: 'Storage hall', plural: 'Storage halls' },
   { id: 'lighthouse', label: 'Lighthouse', plural: 'Lighthouses' },
-  { id: 'apartments', label: 'Apartments', plural: 'Apartments' },
-  { id: 'mill', label: 'Mill or power station', plural: 'Mills and power stations' },
+  { id: 'apartments', label: 'Apartment block', plural: 'Apartment blocks' },
+  { id: 'mill', label: 'Mill', plural: 'Mills' },
 ];
 
 const isTent = (r: RoofKind) => ['gable', 'steep', 'low', 'barrel', 'sawtooth', 'shed'].includes(r);

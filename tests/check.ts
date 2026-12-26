@@ -1,26 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { block } from '../src/engine/blocks';
+import { allBlocks, block } from '../src/engine/blocks';
 import { CATALOG } from '../src/engine/catalog';
-import { generateRaw, placeable } from '../src/engine/generate';
+import { generateRaw, itemName, placeable } from '../src/engine/generate';
 import { DX, DZ, Grid, type Cell } from '../src/engine/grid';
 import { lightMap } from '../src/engine/interior';
 import { PHASES, ux, uz } from '../src/engine/shell';
 import { THIN, walk } from './check-walk';
 
+// Block names an instruction can mention, longest first, all in the singular.
+const one = (t: string) => ` ${t.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/blocks of /g, 'block of ').replace(/\b(\w+?)s\b/g, (w, a) => (/(ss|us)$/.test(w) ? w : a))} `;
+const NAMES = [...new Set(allBlocks().map((b) => one(b.name)))].sort((a, b) => b.length - a.length);
+// Words that also mean something else, or part of a two-word item.
+const LOOSE = new Set(['ladder', 'chain', 'chest', 'carpet', 'glass', 'stone', 'lantern', 'cauldron'].map((w) => ` ${w} `));
+/** Blocks a step tells you to use but does not ask you to bring. */
+function untrue(text: string, needs: [string, number][]) {
+  const have = new Set(needs.map(([id]) => one(itemName(id)))), wrong: string[] = [];
+  let t = one(text);
+  for (const n of NAMES) if (t.includes(n)) { t = t.split(n).join(' # '); if (!have.has(n) && !LOOSE.has(n)) wrong.push(n.trim()); }
+  return wrong;
+}
+
 export function checkStyles(styles: string[]) {
   describe.each(styles)('%s', (style) => {
     const metas = CATALOG.filter((m) => m.style === style);
+    const shapes = new Map<string, Set<string>>();
     it('has builds', () => expect(metas.length).toBe(48));
     it.each(metas.map((m) => [m.slug, m] as const))('%s', (_n, m) => {
       const b = generateRaw({ style: m.style, type: m.type, v: m.v, seed: m.seed }), s = b.shell;
       const problems: string[] = [];
+      shapes.set(m.slug, new Set(b.cells.filter((c) => c.y >= 0).map((c) => `${c.x - s.door.x},${c.y},${c.z - s.door.z},${c.b}`)));
       const bad = (what: string, c: Cell) => { if (problems.length < 6) problems.push(`${what}: ${c.b} at ${c.x},${c.y},${c.z}`); };
       if (b.dropped.length) problems.push(`${b.dropped.length} blocks have nothing to attach to`);
-      // The outside must be finishable before the inside starts. Only lintels over inner castle doorways may wait.
-      if (b.late.length > 32) problems.push(`${b.late.length} outside blocks wait for an inside step`);
+      // The outside must be finishable before the inside starts, and every step by itself. Only a few roof ornaments may wait.
+      if (b.moved.length > 16) problems.push(`${b.moved.length} blocks wait for a later step, such as ${b.moved[0].join(' -> ')}`);
+      for (const q of b.steps) for (const w of untrue(q.text, q.needs)) problems.push(`"${q.title}" names ${w} but does not list it`);
+      if (b.late.length) problems.push(`${b.late.length} outside blocks wait for an inside step`);
       // The catalog matches what the page will generate.
       expect([b.size.w, b.size.h, b.size.d, b.steps.length]).toEqual([m.w, m.h, m.d, m.steps]);
       expect(b.materials.reduce((n, q) => n + q[1], 0)).toBe(m.blocks);
+      expect(b.materials.every(([id]) => itemName(id))).toBe(true);
       // Exterior first, then interior.
       const ph = b.steps.map((q) => PHASES.indexOf(q.phase));
       expect(ph).toEqual([...ph].sort((x, y) => x - y));
@@ -51,6 +69,11 @@ export function checkStyles(styles: string[]) {
         if (things.size < 2) problems.push(`${nm}: only ${things.size} kinds of furniture`);
       }
       if (problems.length) throw new Error(problems.join('\n'));
+    });
+    it('has no near copies', () => {
+      const l = [...shapes], close: string[] = [];
+      for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++) { let n = 0; for (const k of l[i][1]) if (l[j][1].has(k)) n++; if (n / (l[i][1].size + l[j][1].size - n) > 0.8) close.push(`${l[i][0]} and ${l[j][0]}`); }
+      expect(close).toEqual([]);
     });
   });
 }

@@ -327,7 +327,7 @@ function components(s: Shell, room: Room) {
 function furnish(s: Shell, room: Room, reserved: Set<number>) {
   const lib = items(s), { g, r } = s, y0 = room.y, ceil = s.plane(room.k + 1);
   const placed = new Map<string, number>();
-  const say = `${room.k > 0 || s.vols.length > 1 ? `, ${s.vols.length > 1 ? `${room.v.label}, ` : ''}${ORD[room.k]} floor` : ''}`;
+  const say = `${room.k > 0 || s.vols.length > 1 ? `, ${s.vols.length > 1 && room.v.label !== ROOM_NAME[room.kind] ? `${room.v.label}, ` : ''}${ORD[room.k]} floor` : ''}`;
   s.begin('furniture', `Furnish the ${ROOM_NAME[room.kind]}`, '', undefined, ceil);
   const info = s.steps[s.steps.length - 1];
   // Glass counts: low furniture may stand against a window wall.

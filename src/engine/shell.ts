@@ -1,11 +1,11 @@
 import { block } from './blocks';
-import { DX, DZ, Grid, Rng, hash3, opp } from './grid';
+import { DX, DZ, Grid, Rng, hash3, key, opp } from './grid';
 import type { Plan, Vol } from './plans';
 import type { Palette, Style, WallCtx, WinTrim } from './styles';
 
 export type Phase = 'foundation' | 'walls' | 'roof' | 'detail' | 'floors' | 'rooms' | 'furniture' | 'lighting';
 export const PHASES: Phase[] = ['foundation', 'walls', 'roof', 'detail', 'floors', 'rooms', 'furniture', 'lighting'];
-export interface StepInfo { phase: Phase; title: string; text: string; tip?: string; cut: number | null }
+export interface StepInfo { phase: Phase; title: string; text: string; tip?: string; cut: number | null; /** Writes the text once the step's blocks are final, since later steps may replace some. */ say?: (has: (id: string) => boolean) => string }
 
 export const k2 = (x: number, z: number) => (z + 128) * 256 + (x + 128);
 export const ux = (k: number) => (k & 255) - 128;
@@ -24,6 +24,8 @@ export const nice = (id: string) => {
   if (/(concrete|terracotta|andesite|diorite|granite|deepslate|sandstone|quartz|calcite|basalt|stone|cobblestone|tuff|blackstone|mud|prismarine|copper)$/.test(n)) return n;
   return /s$/.test(n) ? n : n + 's';
 };
+
+const SIX = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 export class Shell {
   g = new Grid();
@@ -57,6 +59,8 @@ export class Shell {
 
   /** Head room over stairs and ladders. Nothing may hang here. */
   readonly air = new Set<number>();
+  /** Lets the step in hand word itself from the blocks it ends up with. */
+  say(f: (has: (id: string) => boolean) => string) { this.steps[this.steps.length - 1].say = f; }
   begin(phase: Phase, titleText: string, text: string, tip?: string, cut: number | null = null) {
     this.steps.push({ phase, title: titleText, text, tip, cut });
     this.g.step = this.steps.length - 1;
@@ -115,6 +119,7 @@ export class Shell {
     this.begin('foundation', raise > 0 ? 'Cover it with a floor' : 'Lay the foundation',
       `${raise > 0 ? `Lay the floor on top, at height ${raise + 1}.` : `Clear flat ground. ${size}`} Use ${nice(p.base.full)} for the edge and ${nice(p.floor)} inside.`,
       raise > 0 ? undefined : 'Stand at the front and mark the four outer corners first, then fill the edges between them.');
+    this.say((has) => `${raise > 0 ? `Lay the floor on top, at height ${raise + 1}.` : `Clear flat ground. ${size}`} Use ${nice(p.base.full)} for the edge and ${[p.floor, p.floor2].filter(has).slice(0, has(p.floor) ? 1 : 2).map(nice).join(' and ')} inside.`);
     for (const v of [...this.vols].sort((a, b) => a.prio - b.prio)) for (const c of v.mask[0]) {
       const x = ux(c), z = uz(c);
       if (v.inner[0].has(c)) { if (v.region[0].has(c)) g.set(x, raise, z, v.windows === 'glass' ? p.floor2 : (x - v.x === 1 || z - v.z === 1 || x === v.x + v.w - 2 || z === v.z + v.d - 2) && v.w > 9 ? p.floor2 : p.floor); }
@@ -249,12 +254,17 @@ export class Shell {
       const solid = main(infill).filter((b) => block(b).shape === 'cube');
       const jet = this.vols.some((v) => v.mask[k + 1] && v.grow[k + 1] > v.grow[k]);
       const pane = glassy[0];
-      this.begin('walls', `Fill in the ${st} walls`,
-        `Fill between the posts with ${(solid.length ? solid.slice(0, 2).map(nice) : [nice(p.glassBlock)]).join(' and ')}, ${H - 1} blocks high.` +
-        (pane ? ` Put ${nice(pane)} in the window openings, starting ${this.wins.find((w) => w.k === k)!.y0 - pl} blocks above the floor.` : '') +
+      const rings = main(ring), words = (has: (id: string) => boolean) => {
+        const some = (l: string[]) => l.filter(has);
+        const cubes = some(solid), fill = cubes.length ? cubes.slice(0, 2) : main(infill).filter((b) => has(b) && b !== pane).slice(0, 1);
+        return `Fill between the posts${fill.length ? ` with ${fill.map(nice).join(' and ')}` : ''}, ${H - 1} blocks high.` +
+        (pane && has(pane) ? ` Put ${nice(pane)} in the window openings, starting ${this.wins.find((w) => w.k === k)!.y0 - pl} blocks above the floor.` : '') +
         (k === 0 ? ' Leave the front door gap open, and any inner doorways the grid shows.' : '') +
-        ` Finish with a ring of ${nice(main(ring)[0] ?? p.trim.full)} on top.` + (jet ? ' Let the ring stick out where the floor above is wider.' : ''),
+        ` Finish with a ring of ${nice(some(rings)[0] ?? rings[0] ?? p.trim.full)} on top.` + (jet ? ' Let the ring stick out where the floor above is wider.' : '');
+      };
+      this.begin('walls', `Fill in the ${st} walls`, words(() => true),
         k === 0 ? 'If two block types share a wall, scatter them by hand. An even pattern looks printed on.' : undefined);
+      this.say(words);
       for (const e of [...infill, ...ring]) g.put(e.x, e.y, e.z, e.b, e.f, e.h);
       if (k === 0) this.placeDoor();
     }
@@ -266,6 +276,46 @@ export class Shell {
   private placeDoor() {
     const { x, z, y } = this.door, dr = this.p.wood.door;
     this.g.set(x, y, z, dr, 2, 0); this.g.set(x, y + 1, z, dr, 2, 1);
+  }
+
+  /** Blocks nothing holds up yet: no chain of touching blocks leads from them to the ground. */
+  private loose(only?: Phase[]) {
+    const cells = only ? new Map([...this.g.cells].filter(([, c]) => only.includes(this.steps[c.step].phase))) : this.g.cells, held = new Set<number>(), todo: number[] = [];
+    for (const [k, c] of cells) if (c.y <= 0) { held.add(k); todo.push(k); }
+    while (todo.length) { const c = cells.get(todo.pop()!)!; for (const [a, b, e] of SIX) { const k = key(c.x + a, c.y + b, c.z + e); if (cells.has(k) && !held.has(k)) { held.add(k); todo.push(k); } } }
+    return { held, list: [...cells].filter(([k]) => !held.has(k)).map(([, c]) => c) };
+  }
+  /** Rows of a roof and corners of a tower can meet only edge to edge, which nobody can build. Fill the gap beside them. */
+  private tie(b: string, h: number) {
+    const { g } = this;
+    for (let n = 0; n < 6; n++) {
+      const { held, list } = this.loose();
+      let added = 0;
+      for (const c of list) {
+        for (let f = 0; f < 4; f++) {
+          const x = c.x + DX[f], z = c.z + DZ[f];
+          if (g.has(x, c.y, z) || (c.y < this.raise + 4 && this.lane.has(k2(x, z)))) continue;
+          if (!SIX.some(([p, q, r]) => held.has(key(x + p, c.y + q, z + r)))) continue;
+          const was = g.step; g.step = c.step; g.put(x, c.y, z, b, 0, h); g.step = was; added++;
+        }
+      }
+      if (!added) return;
+    }
+  }
+
+  /** Inner doorways can leave a tower corner standing on nothing until the roof is on. Lay the floor block beside it with the walls. */
+  footings() {
+    const { g } = this;
+    for (let n = 0; n < 12; n++) {
+      const { held, list } = this.loose(['foundation', 'walls']);
+      let added = 0;
+      for (const c of list) for (let f = 0; f < 4; f++) {
+        const q = g.get(c.x + DX[f], c.y, c.z + DZ[f]);
+        if (!q || !['floors', 'roof'].includes(this.steps[q.step].phase) || !block(q.b).solid || !SIX.some(([a, b, e]) => held.has(key(q.x + a, q.y + b, q.z + e)))) continue;
+        q.step = c.step; added++; break;
+      }
+      if (!added) return;
+    }
   }
 
   // ---- Roofs ----------------------------------------------------------
@@ -423,7 +473,8 @@ export class Shell {
         glassdome: `Build the dome one height at a time from ${nice(p.glassBlock)}, with ribs of ${nice(p.trim.full)}.`,
       };
       const stairs = emits.some((e) => block(e.b).shape === 'stairs');
-      this.begin('roof', many ? `Roof the ${v.label}` : 'Build the roof', kinds[v.roof],
+      const hidden = !emits.some((e) => !this.roofBlocked(v, e.x, e.y, e.z) && !g.has(e.x, e.y, e.z));
+      this.begin('roof', hidden ? `Edge the ledges of the ${v.label}` : many ? `Roof the ${v.label}` : 'Build the roof', hidden ? 'The storey above covers this part, so it needs no roof of its own. Finish the ledge where the wall steps back with a row of slabs or posts.' : kinds[v.roof],
         stairs ? 'To place a stair upside down, click the upper half of the block next to it.' : 'Sneak while you place edge blocks so you do not fall off.');
       // Close the wall up to the underside of the roof.
       if (!flat) {
@@ -450,6 +501,7 @@ export class Shell {
       }
       this.setbacks(v);
     }
+    this.tie(p.roof.slab, 1);
   }
   /** Eaves and terraces where an upper storey is narrower than the one below. */
   private setbacks(v: V) {

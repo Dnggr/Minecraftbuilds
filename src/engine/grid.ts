@@ -22,6 +22,8 @@ export class Grid {
     this.cells.delete(k);
     this.cells.set(k, { x, y, z, b, f, h, step: this.step });
   }
+  /** Change a block that is already there without moving it to another step. */
+  swap(x: number, y: number, z: number, b: string) { block(b); const c = this.get(x, y, z); if (c) c.b = b; }
   /** Place only where there is still air. */
   put(x: number, y: number, z: number, b: string, f = 0, h = 0) {
     if (this.has(x, y, z)) return false;
