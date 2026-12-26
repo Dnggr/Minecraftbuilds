@@ -39,9 +39,14 @@ export class Shell {
   p: Palette; H: number; raise: number;
   /** Castles, churches and lighthouses stay stone all the way up, even where houses would switch to timber. */
   masonry: boolean;
+  /** What the plot is made of. Wonders may stand in water or on sand. */
+  ground: string;
+  /** Highest block, where a build is taller than its storeys. */
+  high = 0;
 
   constructor(public style: Style, public plan: Plan, public variant: number, public r: Rng, public type: string) {
     this.masonry = ['medieval', 'fantasy'].includes(style.id) && ['castle', 'temple', 'lighthouse', 'tower'].includes(type) && !(type === 'tower' && variant === 0);
+    this.ground = style.ground;
     this.p = style.palettes[variant % 3];
     this.H = plan.H; this.raise = plan.raise;
     this.vols = plan.vols.map((v, id) => ({ ...v, id, prio: 0, mask: [], inner: [], region: [], roofH: new Map(), cx: v.x + (v.w - 1) / 2, cz: v.z + (v.d - 1) / 2 }));

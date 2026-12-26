@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../src/engine/catalog';
 import { generateRaw, itemName } from '../src/engine/generate';
+import { wondersOf } from '../src/engine/wonders';
 import { PHASES } from '../src/engine/shell';
 import { problemsOf } from './problems';
 
@@ -8,7 +9,7 @@ export function checkStyles(styles: string[]) {
   describe.each(styles)('%s', (style) => {
     const metas = CATALOG.filter((m) => m.style === style);
     const shapes = new Map<string, Set<string>>();
-    it('has builds', () => expect(metas.length).toBe(48));
+    it('has builds', () => expect(metas.length).toBe(48 + wondersOf(style).length));
     it.each(metas.map((m) => [m.slug, m] as const))('%s', (_n, m) => {
       const b = generateRaw({ style: m.style, type: m.type, v: m.v, seed: m.seed }), s = b.shell;
       const problems = problemsOf(b);

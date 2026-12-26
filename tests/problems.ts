@@ -36,7 +36,7 @@ export function problemsOf(b: ReturnType<typeof generateRaw>): string[] {
     if (d.shape === 'bed' && c.h === 0) { const o = g.get(c.x + DX[c.f], c.y, c.z + DZ[c.f]); if (o?.b !== c.b || o.h !== 1) bad('half a bed', c); }
     if (d.shape === 'lantern' && c.h === 1 && up && (up.b.endsWith('slab') || up.b.endsWith('stairs')) && up.h === 1) bad('hangs from a gap', c);
     if (d.shape === 'lantern' && c.h === 0 && under && ['carpet', 'plant', 'lantern'].includes(block(under.b).shape)) bad('stands on nothing solid', c);
-    if (c.b === 'water') for (let f = 0; f < 4; f++) { const o = g.get(c.x + DX[f], c.y, c.z + DZ[f]); if (c.y >= 0 && (!o || (o.b !== 'water' && !block(o.b).solid))) bad('water runs out', c); }
+    if ((c.b === 'water' || c.b === 'lava') && c.h === 0) for (let f = 0; f < 4; f++) { const o = g.get(c.x + DX[f], c.y, c.z + DZ[f]); if (c.y >= 0 && (!o || (o.b !== c.b && !block(o.b).solid))) bad('water runs out', c); }
   }
   // Walk in from the path and reach every room on every floor.
   const { door } = s, seen = walk(g, door.x, 0, door.z + s.raise + 4);

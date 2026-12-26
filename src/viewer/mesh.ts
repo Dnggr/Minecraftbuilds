@@ -141,7 +141,7 @@ export function buildMeshes(build: Build, u: U) {
         if (b.front === f && d.front) t = d.front;
         if (b.spin && !b.t) { const end = b.spin === 1 ? f === 1 || f === 3 : f === 0 || f === 2; t = end ? d.top : d.side; }
         if (b.t === undefined && ['lantern', 'torch', 'campfire', 'low', 'lectern', 'brewing', 'candle', 'cauldron', 'grindstone', 'pot'].includes(d.shape) && !(d.shape === 'low' && f === 4)) t = d.side;
-        const p = TEXTURES[t].p, glow = glowAll || (d.light >= 7 && p === 'glow') || t === 'flame';
+        const p = TEXTURES[t].p, glow = glowAll || (d.light >= 7 && (p === 'glow' || p === 'lava')) || t === 'flame';
         face(b, f, TRANSLUCENT.has(p) ? tr : op, TEX_INDEX[t], glow);
       }
     }

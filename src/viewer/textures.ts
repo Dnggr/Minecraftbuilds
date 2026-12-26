@@ -65,6 +65,7 @@ const PAINT: Record<string, (p: Pad, c: RGB[]) => void> = {
   map(p, [a, b]) { p.fill(a, 0.03); p.rect(3, 3, 5, 4, b, 0.1); p.rect(8, 8, 5, 4, b, 0.1); for (let i = 0; i < 10; i++) p.px(3 + i, 11 - (i >> 1), [150, 60, 48]); },
   enchant(p, [a, b]) { p.fill(a, 0.05); p.frame(0, 0, 16, 16, [30, 20, 44]); for (const [x, y] of [[1, 1], [13, 1], [1, 13], [13, 13]]) p.rect(x, y, 2, 2, b); p.rect(5, 6, 6, 4, [236, 228, 206]); p.rect(8, 6, 1, 4, [120, 90, 70]); },
   water(p, [a, l]) { p.fill(a, 0.05, 190); for (let i = 0; i < 9; i++) p.rect(p.rnd() * 12 | 0, p.rnd() * 16 | 0, 4, 1, l, 0.02, 210); },
+  lava(p, [a, l]) { p.fill(a, 0.08); for (let i = 0; i < 12; i++) { const x = p.rnd() * 16 | 0, y = p.rnd() * 16 | 0, w = 2 + (p.rnd() * 4 | 0); p.rect(x, y, w, 1, l, 0.05); p.rect(x + 1, y + 1, w - 1, 1, mixc(a, l, 0.5), 0.05); } },
   flower(p, [c, g]) { p.fill(g, 0, 0); p.rect(7, 7, 1, 9, g); p.px(8, 11, g); p.px(9, 10, g); p.px(6, 12, g); p.rect(6, 3, 4, 4, c, 0.08); p.rect(7, 2, 2, 6, c, 0.08); p.rect(5, 4, 6, 2, c, 0.08); p.rect(7, 4, 2, 2, mixc(c, [255, 230, 120], 0.6)); },
   grassy(p, [a, b]) { p.fill(a, 0, 0); for (let x = 1; x < 15; x += 2) { const h = 5 + (p.rnd() * 9 | 0); for (let y = 0; y < h; y++) p.px(x + (y > h * 0.6 ? (x % 4 === 1 ? 1 : 0) : 0), 15 - y, y > h * 0.7 ? a : b, 0.95 + p.rnd() * 0.1); } },
   reed(p, [a, b]) { p.fill(a, 0, 0); p.rect(6, 0, 4, 16, a, 0.05); for (let y = 3; y < 16; y += 5) p.rect(6, y, 4, 1, b); p.rect(9, 0, 1, 16, b); p.rect(3, 4, 3, 1, a); p.rect(10, 9, 3, 1, a); },

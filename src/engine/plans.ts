@@ -39,6 +39,7 @@ export const TYPES: { id: TypeId; label: string; plural: string }[] = [
   { id: 'lighthouse', label: 'Lighthouse', plural: 'Lighthouses' },
   { id: 'apartments', label: 'Apartment block', plural: 'Apartment blocks' },
   { id: 'mill', label: 'Mill', plural: 'Mills' },
+  { id: 'wonder', label: 'Wonder', plural: 'Wonders' },
 ];
 
 const isTent = (r: RoofKind) => ['gable', 'steep', 'low', 'barrel', 'sawtooth', 'shed'].includes(r);

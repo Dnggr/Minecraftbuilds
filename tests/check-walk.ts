@@ -17,7 +17,7 @@ export function walk(g: Grid, sx: number, sy: number, sz: number) {
     if (ladder(x, y - 1, z)) go(x, y - 1, z);
     for (let f = 0; f < 4; f++) {
       const X = x + DX[f], Z = z + DZ[f];
-      if (fits(X, y, Z) && (floor(X, y, Z) || ladder(X, y, Z))) go(X, y, Z);
+      if (fits(X, y, Z) && (floor(X, y, Z) || ladder(X, y, Z) || ladder(X, y - 1, Z))) go(X, y, Z);
       else if (fits(X, y, Z)) { for (let d = 1; d <= 3; d++) { if (!open(X, y - d, Z)) break; if (floor(X, y - d, Z)) { go(X, y - d, Z); break; } } }
       else if (fits(X, y + 1, Z) && floor(X, y + 1, Z) && open(x, y + 2, z)) go(X, y + 1, Z);
     }

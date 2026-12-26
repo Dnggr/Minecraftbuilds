@@ -21,12 +21,12 @@ export class Viewer {
   onFrame?: (dt: number) => void;
 
   constructor(private canvas: HTMLCanvasElement, public build: Build, private opts: ViewOpts = {}) {
-    const st = styleById(build.id.style), dusk = !!st.dusk;
+    const st = styleById(build.id.style), dusk = build.dusk ?? !!st.dusk;
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: !!opts.still, powerPreference: 'high-performance' });
     this.r.setPixelRatio(opts.still ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.autoUpdate = false;
     this.r.toneMapping = THREE.NoToneMapping;
-    this.scene.background = new THREE.Color(st.sky);
+    this.scene.background = new THREE.Color(build.sky ?? st.sky);
     this.scene.fog = null;
     const { min, max } = build, cx = (min[0] + max[0] + 1) / 2, cz = (min[2] + max[2] + 1) / 2, rad = Math.hypot(max[0] - min[0], max[2] - min[2], max[1]) / 2 + 6;
     this.scene.add(new THREE.HemisphereLight(dusk ? '#a9a2e6' : '#eaf4ff', dusk ? '#4a3a63' : '#a08f78', dusk ? 1.55 : 1.9));
@@ -40,7 +40,7 @@ export class Viewer {
     this.u.uGlow.value = dusk ? 0.95 : 0.34;
     const m = buildMeshes(build, this.u);
     this.parts.push(m); this.scene.add(...m.meshes);
-    this.addGround(st.ground);
+    this.addGround(build.ground);
     this.ctl = new OrbitControls(this.cam, canvas);
     Object.assign(this.ctl, { enableDamping: !opts.still, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.495, minDistance: 5, maxDistance: rad * 7, enablePan: true, zoomSpeed: 0.8 });
     this.ctl.addEventListener('change', () => { this.dirty = true; });
@@ -72,7 +72,7 @@ export class Viewer {
   private pose(step: number | null): [THREE.Vector3, THREE.Vector3] {
     const { max, steps, cells } = this.build, st = step === null ? null : steps[step];
     const [x0, z0, x1, z1] = this.build.core;
-    let lo = [x0, 0, z0], hi = [x1 + 1, max[1] + 1, z1 + 2], el = 0.4, az = 0.62, k = 1;
+    let lo = [x0, 0, z0], hi = [x1 + 1, max[1] + 1, z1 + 2], el = this.build.rise ?? (this.build.id.type === 'wonder' ? 0.2 : 0.4), az = this.build.turn === undefined ? 0.62 : (this.build.turn * Math.PI) / 180, k = 1;
     if (st && st.cut !== null) {
       const cs = cells.slice(st.from, st.to);
       lo = [Math.min(...cs.map((c) => c.x)), Math.min(...cs.map((c) => c.y)), Math.min(...cs.map((c) => c.z))]; hi = [Math.max(...cs.map((c) => c.x)) + 1, Math.max(...cs.map((c) => c.y)), Math.max(...cs.map((c) => c.z)) + 1];

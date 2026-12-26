@@ -80,7 +80,7 @@ export function model(c: Cell, get: Get): Model {
     case 'cauldron': return { boxes: [B(0, 3, 0, 2, 16, 16), B(14, 3, 0, 16, 16, 16), B(2, 3, 0, 14, 16, 2), B(2, 3, 14, 14, 16, 16), B(2, 3, 2, 14, 5, 14), B(0, 0, 0, 3, 3, 3), B(13, 0, 0, 16, 3, 3), B(0, 0, 13, 3, 3, 16), B(13, 0, 13, 16, 3, 16), ...(c.b === 'water_cauldron' ? [B(2, 12, 2, 14, 13.5, 14, 'water')] : [])] };
     case 'anvil': return { boxes: [B(2, 0, 2, 14, 4, 14), B(4, 4, 5, 12, 10, 11), ...(f % 2 ? [B(0, 10, 3, 16, 16, 13)] : [B(3, 10, 0, 13, 16, 16)])] };
     case 'bell': return { boxes: [B(5, 4, 5, 11, 12, 11), B(4, 3, 4, 12, 5, 12), B(7, 12, 7, 9, 16, 9, 'stick')] };
-    case 'water': return { boxes: [B(0, 0, 0, 16, 14, 16)] };
+    case 'water': return { boxes: [B(0, 0, 0, 16, h === 1 ? 16 : 14, 16)] };
     case 'low': return { boxes: c.b === 'stonecutter' ? [B(0, 0, 0, 16, 9, 16), B(1, 9, 7.5, 15, 15, 8.5, 'ironlight')] : [B(0, 0, 0, 16, 12, 16), B(4, 14, 4, 12, 16, 12, 'book')] };
     case 'lectern': return { boxes: [B(0, 0, 0, 16, 2, 16), B(4, 2, 4, 12, 13, 12), turn(B(0, 13, 1, 16, 16, 15), f), turn(B(2, 16, 3, 14, 17, 13, 'book'), f)] };
     case 'grindstone': return { boxes: [turn(B(2, 0, 6, 4, 10, 10, 'dark_oak_planks'), f), turn(B(12, 0, 6, 14, 10, 10, 'dark_oak_planks'), f), turn(B(4, 4, 2, 12, 16, 14), f)] };

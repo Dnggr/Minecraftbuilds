@@ -2,7 +2,7 @@ import { fam, wood, type Fam, type Wood } from './blocks';
 
 export type TypeId =
   | 'cottage' | 'house' | 'manor' | 'tower' | 'shop' | 'tavern' | 'smithy' | 'library' | 'temple' | 'castle'
-  | 'barn' | 'greenhouse' | 'warehouse' | 'lighthouse' | 'apartments' | 'mill';
+  | 'barn' | 'greenhouse' | 'warehouse' | 'lighthouse' | 'apartments' | 'mill' | 'wonder';
 
 export type RoofKind =
   | 'gable' | 'steep' | 'low' | 'hip' | 'pagoda' | 'flat' | 'terrace' | 'crenel' | 'dome' | 'cone' | 'spire'
@@ -29,7 +29,7 @@ export interface Style {
   roofs: RoofKind[]; towerRoofs: RoofKind[];
   jetty?: boolean; skirt?: boolean; stilts?: boolean; modern?: boolean;
   details: string[]; yard: string[];
-  words: string[]; nouns: Record<TypeId, string>;
+  words: string[]; nouns: Record<Exclude<TypeId, 'wonder'>, string>;
 }
 
 const P = (base: string, base2: string, wall: string, wall2: string, post: string, trim: string, roof: string, w: string, furn: string,
@@ -39,10 +39,10 @@ const P = (base: string, base2: string, wall: string, wall2: string, post: strin
 });
 const mix = (r: number, a: string, b: string, k: number) => (r < k ? b : a);
 const nouns = (s: string) => {
-  const ids: TypeId[] = ['cottage', 'house', 'manor', 'tower', 'shop', 'tavern', 'smithy', 'library', 'temple', 'castle', 'barn', 'greenhouse', 'warehouse', 'lighthouse', 'apartments', 'mill'];
+  const ids: Exclude<TypeId, 'wonder'>[] = ['cottage', 'house', 'manor', 'tower', 'shop', 'tavern', 'smithy', 'library', 'temple', 'castle', 'barn', 'greenhouse', 'warehouse', 'lighthouse', 'apartments', 'mill'];
   const v = s.split('|');
   if (v.length !== ids.length) throw new Error(`Expected ${ids.length} nouns: ${s}`);
-  return Object.fromEntries(ids.map((id, i) => [id, v[i]])) as Record<TypeId, string>;
+  return Object.fromEntries(ids.map((id, i) => [id, v[i]])) as Record<Exclude<TypeId, 'wonder'>, string>;
 };
 
 export const STYLES: Style[] = [

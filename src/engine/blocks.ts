@@ -304,6 +304,7 @@ def('grindstone', 'grindstone', tex('grind', 'noise', '#8f8f90', '#7a7a7c'), { t
 def('brewing_stand', 'brewing', 'smooth_stone', { top: 'flame', light: 1 });
 def('cauldron', 'cauldron', 'iron'); def('water_cauldron', 'cauldron', 'iron', { top: tex('water', 'water', '#3f76d8', '#5a8fe6'), name: 'Cauldron and water bucket' });
 def('water', 'water', 'water', { name: 'Water bucket' });
+def('lava', 'water', tex('lava', 'lava', '#e2621a', '#ffb03a'), { light: 15, name: 'Lava bucket' });
 def('anvil', 'anvil', 'iron'); def('bell', 'bell', 'gold_block');
 def('campfire', 'campfire', 'oak_bark', { top: 'flame', light: 15 }); def('soul_campfire', 'campfire', 'spruce_bark', { top: 'soul', light: 10 });
 tex('potclay', 'noise1', '#8b4a36', '#7b3f2d');

@@ -3,7 +3,7 @@ import { DX, DZ, opp } from './grid';
 import type { RoomKind } from './plans';
 import { ORD, Shell, k2, nice, ux, uz, type V } from './shell';
 
-export interface Room { v: V; k: number; kind: RoomKind; cells: Set<number>; y: number }
+export interface Room { v: V; k: number; kind: RoomKind; cells: Set<number>; y: number; /** Wonders name their rooms and say how high each one is. */ name?: string; ceil?: number }
 const FULL = (b: string) => block(b).solid;
 /** Things a player can walk through or over without jumping. */
 const SOFT = new Set(['carpet', 'plant', 'torch', 'vine', 'sign', 'banner', 'candle', 'ladder']);
@@ -328,22 +328,24 @@ function components(s: Shell, room: Room) {
   return { n, size, w };
 }
 
-function furnish(s: Shell, room: Room, reserved: Set<number>) {
-  const lib = items(s), { g, r } = s, y0 = room.y, ceil = s.plane(room.k + 1);
+export function furnish(s: Shell, room: Room, reserved: Set<number>) {
+  const lib = items(s), { g, r } = s, y0 = room.y, ceil = room.ceil ?? s.plane(room.k + 1);
   const placed = new Map<string, number>();
-  const say = `${room.k > 0 || s.vols.length > 1 ? `, ${s.vols.length > 1 && room.v.label !== ROOM_NAME[room.kind] ? `${room.v.label}, ` : ''}${ORD[room.k]} floor` : ''}`;
-  s.begin('furniture', `Furnish the ${ROOM_NAME[room.kind]}`, '', undefined, ceil);
+  const called = room.name ?? ROOM_NAME[room.kind], say = room.name ? '' : `${room.k > 0 || s.vols.length > 1 ? `, ${s.vols.length > 1 && room.v.label !== ROOM_NAME[room.kind] ? `${room.v.label}, ` : ''}${ORD[room.k]} floor` : ''}`;
+  s.begin('furniture', `Furnish the ${called}`, '', undefined, ceil);
   const info = s.steps[s.steps.length - 1];
   // Glass counts: low furniture may stand against a window wall.
   const isWall = (c: number) => !room.cells.has(c) && g.has(ux(c), y0, uz(c)) && !['door', 'stairs', 'ladder'].includes(block(g.get(ux(c), y0, uz(c))!.b).shape);
   const area = room.cells.size;
   let base = components(s, room);
   const attempt = (it: Item, c: number, f: number): boolean => {
+    // Curved walls rarely run straight behind a whole piece, so half of its back is enough there.
+    const back = it.bits.filter(([, o, y]) => o === 0 && y === 0), held = room.name ? back.filter(([a]) => isWall(k2(ux(c) + DX[(f + 1) & 3] * a - DX[f], uz(c) + DZ[(f + 1) & 3] * a - DZ[f]))).length * 2 >= back.length : false;
     const rt = (f + 1) & 3, cells: { x: number; y: number; z: number; b: string; f: number; h: number }[] = [];
     for (const [a, o, y, b, fr = 0, h = 0] of it.bits) {
       const x = ux(c) + DX[rt] * a + DX[f] * o, z = uz(c) + DZ[rt] * a + DZ[f] * o, q = k2(x, z), soft = block(b).shape === 'carpet';
       if (!room.cells.has(q) || (reserved.has(q) && !soft) || g.has(x, y0 + y, z) || y0 + y >= ceil || (y === 0 && !g.solid(x, y0 - 1, z))) return false;
-      if (o === 0 && !it.centre) { const wx = x - DX[f], wz = z - DZ[f]; if (!isWall(k2(wx, wz))) return false; if (FULL(b) && s.winAt.has((y0 + y) * 65536 + k2(wx, wz))) return false; }
+      if (o === 0 && !it.centre) { const wx = x - DX[f], wz = z - DZ[f]; if (!held && !isWall(k2(wx, wz))) return false; if (FULL(b) && s.winAt.has((y0 + y) * 65536 + k2(wx, wz))) return false; }
       // Shelves and mirrors need the wall behind them at their own height, which a bay window does not give.
       if (o === 0 && y > 0 && !it.centre && !g.has(x - DX[f], y0 + y, z - DZ[f]) && !cells.some((e) => e.x === x && e.z === z && e.y === y0 + y - 1)) return false;
       cells.push({ x, y: y0 + y, z, b, f: (f + fr) & 3, h });
@@ -369,6 +371,8 @@ function furnish(s: Shell, room: Room, reserved: Set<number>) {
   const plan: [string, number][] = [...SCRIPT[room.kind]];
   if (area < 14) plan.unshift(['crate', 1], ['chest', 1]);
   if (area > 40) plan.push(...SCRIPT[room.kind].filter(([n]) => !ONCE.has(n)));
+  // Halls inside a wonder are bigger than any house has.
+  if (room.name) for (let n = 90; n < area; n += 90) plan.push(...SCRIPT[room.kind].filter(([q]) => !ONCE.has(q)), ...SCRIPT[room.kind].filter(([q]) => ['fireplace', 'statue', 'table8', 'wardrobe'].includes(q)));
   // Cramped rooms fall back on pieces that fit in any corner.
   for (const n of ['crate', 'chest', 'barrel1', 'pot', 'craft']) plan.push([n, 1]);
   for (const [i, [name, max]] of plan.entries()) {
@@ -380,14 +384,14 @@ function furnish(s: Shell, room: Room, reserved: Set<number>) {
     for (const c of all) for (let f = 0; f < 4; f++) if (it.centre || isWall(k2(ux(c) - DX[f], uz(c) - DZ[f]))) spots.push([c, f]);
     let order = r.shuffle(spots);
     if (name === 'altar' || name === 'throne') order = spots.filter(([, f]) => f === 2).sort((a, b) => Math.abs(ux(a[0]) - 1 - Math.round(room.v.cx)) * -0 + Math.abs(ux(a[0]) + (it.bits.length ? -1 : 0) - room.v.cx) - Math.abs(ux(b[0]) - 1 - room.v.cx) || uz(a[0]) - uz(b[0]));
-    else if (it.centre) order.sort((a, b) => Math.hypot(ux(a[0]) - cx, uz(a[0]) - cz) - Math.hypot(ux(b[0]) - cx, uz(b[0]) - cz));
+    else if (it.centre && (!room.name || i < 3)) order.sort((a, b) => Math.hypot(ux(a[0]) - cx, uz(a[0]) - cz) - Math.hypot(ux(b[0]) - cx, uz(b[0]) - cz));
     for (const [c, f] of order) { if (n >= max) break; if (area < 12 && it.centre && it.bits.length > 5) break; if (attempt(it, c, f)) n++; }
     if (n) placed.set(it.say, (placed.get(it.say) ?? 0) + n);
   }
   const list = [...placed].map(([t, n]) => (n > 1 ? `${t} (${n} times)` : t));
   if (!list.length) { s.steps.pop(); g.step = s.steps.length - 1; return; }
   const joined = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0];
-  info.text = `Work in the ${ROOM_NAME[room.kind]}${say}. Place ${joined}. Keep the walkway to every door and stair clear.`;
+  info.text = `Work in the ${called}${say}. Place ${joined}. Keep the walkway to every door and stair clear.`;
   if (placed.size > 4) info.tip = 'Start in one corner and go around the walls. Fill the middle last.';
 }
 
@@ -398,7 +402,7 @@ export function lightMap(s: Shell, limit?: (x: number, z: number) => boolean) {
   const level = new Map<number, number>(), key = (x: number, y: number, z: number) => (y + 8) * 65536 + k2(x, z);
   const buckets: [number, number, number][][] = Array.from({ length: 16 }, () => []);
   for (const c of s.g.cells.values()) { const l = block(c.b).light; if (l) { level.set(key(c.x, c.y, c.z), l); buckets[l].push([c.x, c.y, c.z]); } }
-  const top = Math.max(...s.vols.map((v) => s.plane(v.S))) + 14;
+  const top = Math.max(s.high, ...s.vols.map((v) => s.plane(v.S) + 14));
   const spread = () => { for (let l = 15; l > 1; l--) for (const [x, y, z] of buckets[l]) {
     if (level.get(key(x, y, z)) !== l) continue;
     for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
@@ -415,17 +419,17 @@ export function lightMap(s: Shell, limit?: (x: number, z: number) => boolean) {
 }
 const HANGABLE = (s: Shell, x: number, y: number, z: number) => { const c = s.g.get(x, y, z); if (!c) return false; const sh = block(c.b).shape; return sh === 'cube' || sh === 'glass' || sh === 'fence' || sh === 'wall' || ((sh === 'stairs' || sh === 'slab') && c.h === 0); };
 
-function light(s: Shell, rooms: Room[], reserved: Set<number>[]) {
+export function light(s: Shell, rooms: Room[], reserved: Set<number>[]) {
   const { p } = s, rod = p.lamp === 'end_rod', lamp = p.lamp;
   const maxK = Math.max(...rooms.map((r) => r.k)), lv = lightMap(s);
   for (let k = 0; k <= maxK; k++) {
     const here = rooms.filter((r) => r.k === k);
-    s.begin('lighting', `Light the ${ORD[k]} floor`, `Hang ${nice(lamp)} from the ceiling so no floor block is dark.`,
-      'Mobs only spawn at light level 0. Press F3 and check "block light" in the corners.', s.plane(k + 1));
+    s.begin('lighting', `Light the ${here[0]?.name ?? `${ORD[k]} floor`}`, `Hang ${nice(lamp)} from the ceiling so no floor block is dark.`,
+      'Mobs only spawn at light level 0. Press F3 and check "block light" in the corners.', here[0]?.ceil ?? s.plane(k + 1));
     s.say((has) => `${has(lamp) ? `Hang ${nice(lamp)} from the ceiling so no floor block is dark.` : 'Light every corner so no floor block is dark.'}${has('chain') ? ' Use iron chains where the ceiling is high.' : ''}${rod && has('lantern') ? ' Stand a lantern on the floor or on the furniture where nothing can hang.' : ' Where nothing can hang, stand one on the floor or on the furniture.'}`);
     for (const room of here) {
       const y = room.y, cells = [...room.cells];
-      for (let guard = 0; guard < 24; guard++) {
+      for (let guard = 0; guard < (room.name ? 48 : 24); guard++) {
         const dark = cells.filter((c) => lets(s.g.get(ux(c), y, uz(c))?.b) && (guard + k === 0 && room === here[0] || lv(ux(c), y, uz(c)) < (guard === 0 ? 7 : 4)));
         if (!dark.length) break;
         const tx = dark.reduce((t, c) => t + ux(c), 0) / dark.length, tz = dark.reduce((t, c) => t + uz(c), 0) / dark.length;
