@@ -1,8 +1,10 @@
-import { allBlocks, block } from '../src/engine/blocks';
+import { readFileSync } from 'node:fs';
+import { FALLS, GRAIN, allBlocks, block } from '../src/engine/blocks';
 import { generateRaw, itemName, placeable } from '../src/engine/generate';
 import { DX, DZ, Grid, type Cell } from '../src/engine/grid';
 import { lightMap } from '../src/engine/interior';
 import { ux, uz } from '../src/engine/shell';
+import { stateOf } from '../src/engine/states';
 import { THIN, walk } from './check-walk';
 
 // Block names an instruction can mention, longest first, all in the singular.
@@ -16,6 +18,15 @@ function untrue(text: string, needs: [string, number][]) {
   let t = one(text);
   for (const n of NAMES) if (t.includes(n)) { t = t.split(n).join(' # '); if (!have.has(n) && !LOOSE.has(n)) wrong.push(n.trim()); }
   return wrong;
+}
+
+/** Every property the game knows for each block, and the values it takes. */
+const GAME = JSON.parse(readFileSync(new URL('./block-states.json', import.meta.url), 'utf8')) as { sets: Record<string, string[]>[]; blocks: Record<string, number> };
+export function badState(id: string, props: Record<string, string>): string {
+  const set = GAME.sets[GAME.blocks[id]]; if (!set) return `${id} is not in the game`;
+  for (const k in props) if (!set[k]?.includes(props[k])) return `${id} has no ${k}=${props[k]}`;
+  for (const k in set) if (!(k in props)) return `${id} needs ${k}`;
+  return '';
 }
 
 /** Everything that would stop a person from building this in the game, in plain words. */
@@ -32,11 +43,15 @@ export function problemsOf(b: ReturnType<typeof generateRaw>): string[] {
   for (const c of b.cells) { if (!placeable(g, c, b.ground)) bad('cannot be placed yet', c); g.cells.set((c.y + 8) * 65536 + (c.z + 128) * 256 + c.x + 128, c); }
   for (const c of b.cells) {
     const d = block(c.b), up = g.get(c.x, c.y + 1, c.z), under = g.get(c.x, c.y - 1, c.z);
+    if (FALLS.has(c.b) && c.y > 0 && !under) bad('falls down', c);
+    if ((c.b === 'chest' || c.b === 'dirt_path') && up && block(up.b).solid) bad('is covered by a full block', c);
+    if (GRAIN.test(c.b) && c.f > 2) bad('lies in no direction the game knows', c);
+    const st = badState(...stateOf(c, (x, y, z) => g.get(x, y, z))); if (st) bad(st, c);
     if (d.shape === 'door' && c.h === 0 && up?.b !== c.b) bad('door without a top', c);
     if (d.shape === 'bed' && c.h === 0) { const o = g.get(c.x + DX[c.f], c.y, c.z + DZ[c.f]); if (o?.b !== c.b || o.h !== 1) bad('half a bed', c); }
     if (d.shape === 'lantern' && c.h === 1 && up && (up.b.endsWith('slab') || up.b.endsWith('stairs')) && up.h === 1) bad('hangs from a gap', c);
     if (d.shape === 'lantern' && c.h === 0 && under && ['carpet', 'plant', 'lantern'].includes(block(under.b).shape)) bad('stands on nothing solid', c);
-    if ((c.b === 'water' || c.b === 'lava') && c.h === 0) for (let f = 0; f < 4; f++) { const o = g.get(c.x + DX[f], c.y, c.z + DZ[f]); if (c.y >= 0 && (!o || (o.b !== c.b && !block(o.b).solid))) bad('water runs out', c); }
+    if ((c.b === 'water' || c.b === 'lava') && c.h === 0) for (let f = 0; f < 4; f++) { const o = g.get(c.x + DX[f], c.y, c.z + DZ[f]); if (c.y >= 0 && (!o || (o.b !== c.b && !block(o.b).solid && block(o.b).shape !== 'glass'))) bad('water runs out', c); }
   }
   // Walk in from the path and reach every room on every floor.
   const { door } = s, seen = walk(g, door.x, 0, door.z + s.raise + 4);

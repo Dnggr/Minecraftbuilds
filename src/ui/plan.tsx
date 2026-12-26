@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { block } from '../engine/blocks';
+import { GRAIN, block } from '../engine/blocks';
 import { itemId, itemName, type Build } from '../engine/generate';
 import type { Cell } from '../engine/grid';
-import { GRAIN } from '../viewer/shapes';
 import { tile } from './icons';
 import { Icon } from './util';
 
@@ -73,7 +72,7 @@ export function Plan({ build, step, follow }: { build: Build; step: number; /** 
         <span>Layer {Math.min(i, layers.length - 1) + 1} of {layers.length}</span>
         <button type="button" aria-label="Higher layer" disabled={i >= layers.length - 1} onClick={() => setI(i + 1)}><Icon n="plus" /></button></div>
     </div>
-    <canvas ref={ref} role="img" aria-label={`Layer ${i + 1}, ${heightName(y)}: ${words}`} onPointerDown={pick} onPointerMove={(e) => { if (e.pointerType === 'mouse') pick(e); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAt(null); }} />
+    <canvas ref={ref} style={{ aspectRatio: `${view.w} / ${view.h}`, width: `min(100%, ${Math.floor((460 * view.w) / view.h)}px)` }} role="img" aria-label={`Layer ${i + 1}, ${heightName(y)}: ${words}`} onPointerDown={pick} onPointerMove={(e) => { if (e.pointerType === 'mouse') pick(e); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAt(null); }} />
     <p class="plan-foot" aria-live="off">{here ? <><b>{itemName(itemId(here.b))}</b>{pose(here)}{done ? ', already placed' : ''}</> : <>This layer sits {heightName(y)}. Grey is already built. The front is at the bottom.</>}</p>
     {(marks.up || marks.arrow) && <ul class="key">
       {marks.arrow && <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l8 15H2z" fill="#fff" stroke="#14203d" stroke-width="2.4" /></svg>{marks.arrow}</li>}

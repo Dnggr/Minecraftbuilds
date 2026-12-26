@@ -259,7 +259,7 @@ export class Sculptor {
   start(x: number, z: number) { this.s.door = { x, z: z - 4, y: 1 }; }
 
   /** Thin parts can touch the rest only by an edge. Add the block that joins them, or drop crumbs that touch nothing. */
-  private mend() {
+  mend() {
     const { g } = this, seen = new Set<number>(), six = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     const grow = (from: number[]) => { const out: number[] = [], q = [...from]; for (const k of q) seen.add(k); while (q.length) { const k = q.pop()!; out.push(k); const c = g.cells.get(k)!; for (const [a, b, e] of six) { const n = key(c.x + a, c.y + b, c.z + e); if (!seen.has(n) && g.cells.has(n)) { seen.add(n); q.push(n); } } } return out; };
     grow([...g.cells.values()].filter((c) => c.y <= 0).map((c) => key(c.x, c.y, c.z)));

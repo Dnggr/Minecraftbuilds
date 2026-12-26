@@ -1,4 +1,4 @@
-import { block, hasBlock } from './blocks';
+import { FALLS, block, hasBlock } from './blocks';
 import { DX, DZ, Grid, Rng, key, opp, type Cell } from './grid';
 import { exterior } from './exterior';
 import { interior, type Room } from './interior';
@@ -26,6 +26,7 @@ const SOIL = new Set(['grass_block', 'dirt', 'coarse_dirt', 'podzol', 'moss_bloc
 export function placeable(g: { get: Grid['get'] }, c: Cell, ground: string): boolean {
   const { x, y, z } = c, d = block(c.b), at = (a: number, b: number, e: number) => g.get(a, b, e);
   const floor = (yy: number) => yy === -1;
+  if (FALLS.has(c.b)) return y <= 0 || !!at(x, y - 1, z);
   if (d.shape === 'door' && c.h === 1) return at(x, y - 1, z)?.b === c.b;
   if (d.shape === 'candle' || d.shape === 'torch' && d.needs === 'below' || d.shape === 'lantern' && c.h === 0) return floor(y - 1) || carries(at(x, y - 1, z));
   if (d.needs === 'below') return floor(y - 1) || !!at(x, y - 1, z);
@@ -45,6 +46,9 @@ function house(id: BuildId) {
 }
 export function generateRaw(id: BuildId): Build & Raw {
   const wonder = id.type === 'wonder' ? buildWonder(id.style, id.v, new Rng(id.seed)) : null, { s, rooms } = wonder ?? house(id), ground = s.ground;
+
+  // A chest does not open under a full block, and a path turns back to dirt there.
+  for (const c of s.g.cells.values()) if ((c.b === 'chest' || c.b === 'dirt_path') && s.g.has(c.x, c.y + 1, c.z) && block(s.g.get(c.x, c.y + 1, c.z)!.b).solid) c.b = c.b === 'chest' ? 'barrel' : 'dirt';
 
   // Phases are ordered; steps keep their order inside a phase. (sort is stable)
   const order = s.steps.map((st, i) => ({ st, i })).sort((a, b) => PHASES.indexOf(a.st.phase) - PHASES.indexOf(b.st.phase));

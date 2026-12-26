@@ -1,6 +1,6 @@
 # Blockwright
 
-A library of 600 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. None of them is a small box: every build joins several wings or towers and stands in its own grounds, with 7 to 29 furnished rooms. On top of those, 24 one-off wonders, two per style, are sculpted by hand: a dragon on a ruined keep, a galleon, a giant mech, a floating island castle, an erupting volcano and more, all hollow and furnished. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer.
+A library of 624 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. None of them is a small box: every build joins several wings or towers and stands in its own grounds, with 7 to 29 furnished rooms. On top of those, 48 one-off wonders, four per style, are sculpted by hand: a dragon on a ruined keep, a phoenix, a kraken breaking a ship, a wave you can live in, a giant mech, a clockwork elephant and more, all hollow and furnished. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer. Any build can also be saved as a Litematica (`.litematic`) or WorldEdit (`.schem`) file.
 
 ## Run it
 
@@ -26,6 +26,7 @@ Set `SITE_URL` (for example `https://example.com`) at build time to get absolute
 | `src/viewer` | Draws the textures and the 3D view. |
 | `src/ui` | The pages. |
 | `src/data/catalog.json` | Name, seed and facts for every build. Buildings are generated in the browser, not downloaded. |
+| `src/engine/schematic.ts`, `states.ts` | Write a build as a Litematica or WorldEdit file with the exact state of every block (Java 1.21.4). |
 | `public/renders` | Pictures of the actual builds, made by `npm run render`. |
 
 After changing anything in `src/engine`, run `npm run catalog`, then `npm run render`, then `npm test`. `npm run catalog` tries another seed for any build that breaks one of the rules below, so expect a few names to change. To see a whole style at once: `node scripts/sheet.mjs out.png gothic all`.
@@ -37,11 +38,12 @@ To add a style, add an entry to `STYLES` in `src/engine/styles.ts`, pick a featu
 - Every block can be placed when the guide asks for it, against something already standing.
 - A player can walk from the front path into every room on every floor.
 - No floor block indoors is dark, and every room has furniture.
+- Every block state exists in the game (Java 1.21.4), nothing that falls hangs in the air, and every chest can open.
 - The written instruction for a step names only blocks that step really uses.
 - No two builds of the same style are near copies.
 
 ## Credits
 
-Buildings and textures are original. Pinterest is only linked for inspiration; no pictures were copied from it.
+Buildings and textures are original. Pinterest is only linked for inspiration; no pictures were copied from it. The list of block states used by the tests comes from [minecraft-data](https://github.com/PrismarineJS/minecraft-data) (MIT).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

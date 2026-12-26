@@ -2,10 +2,10 @@ import { ball, blend, box, both, cyl, hash3, minus, patches, patchOf, plate, scu
 import { lampPost, path } from './parts';
 
 /** A toothed wheel standing upright, facing along `axis`. */
-function gear(w: Sculptor, x: number, y: number, z: number, r: number, axis: 'x' | 'z', a: string, b: string) {
+export function gear(w: Sculptor, x: number, y: number, z: number, r: number, axis: 'x' | 'z', a: string, b: string) {
   for (let u = -r - 1; u <= r + 1; u++) for (let v = -r - 1; v <= r + 1; v++) { const d = Math.hypot(u, v), t = Math.atan2(v, u) / (Math.PI * 2) + 1, tooth = Math.floor(t * r * 2.5) % 2 === 0; if (d > r + (tooth ? 1.1 : 0.2)) continue; const spoke = d < r - 1.6 && d > 1.6 && Math.min(Math.abs(u), Math.abs(v)) > 0.6; if (spoke) continue; w.put(axis === 'x' ? x : x + u, y + v, axis === 'x' ? z + u : z, d < 1.7 ? 'gold_block' : d > r - 1.6 ? a : b); }
 }
-const puff = (w: Sculptor, x: number, y: number, z: number, r: number, cols: [string, string]) => w.skin(rough(ball(x, y, z, r, r * 0.8, r), 0.6, 2), (a, b, c) => (hash3(a, b, c) < 0.35 ? cols[1] : cols[0]));
+export const puff = (w: Sculptor, x: number, y: number, z: number, r: number, cols: [string, string]) => w.skin(rough(ball(x, y, z, r, r * 0.8, r), 0.6, 2), (a, b, c) => (hash3(a, b, c) < 0.35 ? cols[1] : cols[0]));
 
 /** A fortress that walks: a furnace-mouthed hull with a town on its back, on four jointed legs. */
 export function walker(w: Sculptor) {

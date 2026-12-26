@@ -5,6 +5,9 @@ import { airship, galleon, longship } from './ships';
 import { mech, rocket, twist, walker, wheel } from './machines';
 import { mushrooms, petalTree, serpentPagoda, skyhold, turtle, volcano } from './nature';
 import { cathedral, colosseum, colossus, halo, hanging, sandworm, sphinx } from './monuments';
+import { dropship, elephant, harbourShells, locomotive, neonOni, openHand, saucer, skyTrio } from './engines';
+import { cobra, genie, greatWave, hydra, kraken, nautilus, nineTails, trojanHorse } from './legends';
+import { crookedTower, eaglespire, frostGiant, kingsblade, phoenix, reaper, spider, thunderHammer } from './myths';
 
 /** One-off showpieces. Each is designed by hand and belongs to a style. `words` helps people find it. */
 export interface Wonder { style: string; name: string; words: string; look?: Look; make: (w: Sculptor) => void }
@@ -33,6 +36,30 @@ export const WONDERS: Wonder[] = [
   { style: 'gothic', name: 'Cathedral of Spires', words: 'cathedral church rose window buttress notre dame', look: { turn: 34 }, make: cathedral },
   { style: 'classical', name: 'Harbour Colossus', words: 'colossus statue giant rhodes liberty bronze torch', look: { ground: 'water', turn: 20 }, make: colossus },
   { style: 'classical', name: 'Broken Colosseum', words: 'colosseum coliseum arena rome roman stadium amphitheatre gladiator', look: { turn: -28, rise: 0.52 }, make: colosseum },
+  { style: 'medieval', name: 'Kingsblade', words: 'sword stone excalibur king arthur giant weapon legend rock', look: { turn: 26 }, make: kingsblade },
+  { style: 'medieval', name: 'Eaglespire Castle', words: 'castle cliff rock mountain towers bridge waterfall disney neuschwanstein', look: { turn: 24 }, make: eaglespire },
+  { style: 'nordic', name: 'Frost Giant', words: 'ice giant monster troll jotunn snow statue club', look: { turn: 22 }, make: frostGiant },
+  { style: 'nordic', name: 'Thunder Hammer', words: 'thor mjolnir hammer lightning viking god weapon runes', look: { turn: 30 }, make: thunderHammer },
+  { style: 'gothic', name: 'The Reaper', words: 'grim reaper death scythe hood skeleton statue halloween graveyard', look: { turn: 22 }, make: reaper },
+  { style: 'gothic', name: 'Widow\'s Web', words: 'spider giant web monster arachnid lair halloween', look: { turn: 18 }, make: spider },
+  { style: 'fantasy', name: 'Ember Phoenix', words: 'phoenix bird fire wings feathers monster nest', look: { turn: 20 }, make: phoenix },
+  { style: 'fantasy', name: 'Crooked Spire', words: 'wizard tower magic witch crooked leaning hat crystals', look: { turn: 22 }, make: crookedTower },
+  { style: 'steampunk', name: 'Clockwork Elephant', words: 'elephant animal machine gears copper palace howdah giant', look: { turn: 34 }, make: elephant },
+  { style: 'steampunk', name: 'Iron Colossus Express', words: 'train steam locomotive engine railway smoke wheels', look: { turn: 48 }, make: locomotive },
+  { style: 'cyberpunk', name: 'Neon Oni', words: 'demon mask oni japanese club horns face monster', look: { turn: 18 }, make: neonOni },
+  { style: 'cyberpunk', name: 'Night Heron', words: 'spaceship dropship ship space aircraft flying hover star wars', look: { turn: 40, rise: 0.12 }, make: dropship },
+  { style: 'modern', name: 'Harbour Shells', words: 'sydney opera house concert hall sails water landmark', look: { ground: 'water', turn: 58 }, make: harbourShells },
+  { style: 'modern', name: 'Skypark Trio', words: 'marina bay sands singapore hotel skyscraper towers pool ship roof', look: { turn: 24 }, make: skyTrio },
+  { style: 'brutalist', name: 'The Open Hand', words: 'hand fingers statue globe glass ball concrete giant sculpture', look: { turn: 18 }, make: openHand },
+  { style: 'brutalist', name: 'Red Star Saucer', words: 'ufo saucer soviet monument buzludzha star tower round concrete', look: { turn: 26 }, make: saucer },
+  { style: 'japanese', name: 'The Great Wave', words: 'wave sea ocean hokusai kanagawa tsunami water boats fuji', look: { ground: 'water', turn: 20 }, make: greatWave },
+  { style: 'japanese', name: 'Nine-Tailed Fox', words: 'kitsune fox tails spirit shrine animal giant statue torii', look: { turn: 18, rise: 0.34 }, make: nineTails },
+  { style: 'desert', name: 'Cobra Throne', words: 'snake cobra serpent egypt egyptian temple hood giant', look: { turn: 20 }, make: cobra },
+  { style: 'desert', name: 'Genie of the Lamp', words: 'genie djinn aladdin lamp arabian magic smoke giant', look: { turn: 18 }, make: genie },
+  { style: 'classical', name: 'Trojan Horse', words: 'troy horse wooden greek war animal giant gate', look: { turn: 44 }, make: trojanHorse },
+  { style: 'classical', name: 'Hydra\'s Temple', words: 'hydra dragon heads monster greek myth hercules ruin temple', look: { turn: 14 }, make: hydra },
+  { style: 'tropical', name: 'Kraken\'s Wreck', words: 'kraken octopus squid tentacles monster ship wreck pirate sea', look: { ground: 'water', turn: 18 }, make: kraken },
+  { style: 'tropical', name: 'Nautilus Palace', words: 'shell nautilus snail spiral sea coral reef beach', look: { ground: 'water', turn: 14 }, make: nautilus },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {

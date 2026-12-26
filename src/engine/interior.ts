@@ -1,4 +1,4 @@
-import { block, hasBlock } from './blocks';
+import { GRAIN, block, hasBlock } from './blocks';
 import { DX, DZ, opp } from './grid';
 import type { RoomKind } from './plans';
 import { ORD, Shell, k2, nice, ux, uz, type V } from './shell';
@@ -348,7 +348,8 @@ export function furnish(s: Shell, room: Room, reserved: Set<number>) {
       if (o === 0 && !it.centre) { const wx = x - DX[f], wz = z - DZ[f]; if (!held && !isWall(k2(wx, wz))) return false; if (FULL(b) && s.winAt.has((y0 + y) * 65536 + k2(wx, wz))) return false; }
       // Shelves and mirrors need the wall behind them at their own height, which a bay window does not give.
       if (o === 0 && y > 0 && !it.centre && !g.has(x - DX[f], y0 + y, z - DZ[f]) && !cells.some((e) => e.x === x && e.z === z && e.y === y0 + y - 1)) return false;
-      cells.push({ x, y: y0 + y, z, b, f: (f + fr) & 3, h });
+      // A post in a piece of furniture stands upright, whichever way the piece faces.
+      cells.push({ x, y: y0 + y, z, b, f: GRAIN.test(b) ? (fr ? ((f + fr) % 2 ? 1 : 2) : 0) : (f + fr) & 3, h });
     }
     const before = base;
     for (const e of cells) g.set(e.x, e.y, e.z, e.b, e.f, e.h);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CATALOG, LEVELS, SIZES, findBuild, loadBuild, type BuildMeta } from '../engine/catalog';
 import { block } from '../engine/blocks';
 import { itemBlock, itemName, type Build } from '../engine/generate';
+import type { FileKind } from '../engine/schematic';
 import type { Phase } from '../engine/shell';
 import { styleById, inText } from '../engine/styles';
 import { Player, readStep } from '../player';
@@ -14,6 +15,7 @@ import { Stage, useBuild, type StageState } from './stage';
 import { Card, Icon, SaveButton, focusTitle, num, pinterest, typeOf, useTitle } from './util';
 
 const PHASE: Record<Phase, string> = { foundation: 'Foundation', walls: 'Walls', roof: 'Roof', detail: 'Outside detail', floors: 'Floors and stairs', rooms: 'Rooms', furniture: 'Furniture', lighting: 'Lighting' };
+const FILES: [FileKind, string][] = [['litematic', 'Litematica'], ['schem', 'WorldEdit']];
 const SPEEDS = [0.5, 1, 2, 4];
 const stacks = (id: string, n: number) => {
   const sh = block(itemBlock(id)).shape, per = sh === 'bed' ? 1 : sh === 'sign' || sh === 'banner' ? 16 : 64;
@@ -76,6 +78,16 @@ function Guide({ m }: { m: BuildMeta }) {
   useEffect(() => { if (step >= 0) setRoof(false); viewer.current?.setRoofOff(roof && step < 0); }, [roof, step]);
   const start = (i: number, mode: 'all' | 'step' = 'all') => { player?.goto(i, mode); };
   const got = store.got[m.slug] ?? [];
+  const [saving, setSaving] = useState<FileKind | ''>(''), [told, setTold] = useState('');
+  const save = async (kind: FileKind) => {
+    setSaving(kind); setTold('');
+    try {
+      const { pack, schematic } = await import('../engine/schematic'), url = URL.createObjectURL(await pack(schematic(build!, m.name, kind))), a = document.createElement('a');
+      a.href = url; a.download = `${m.slug}.${kind}`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setTold(`Saved ${m.slug}.${kind} to your downloads.`);
+    } catch { setTold('Your browser could not make the file. Try a newer version of Chrome, Edge, Firefox or Safari.'); }
+    setSaving('');
+  };
   return <main id="main" class="guide">
     <div class="work" ref={work}>
       <div class="left" style={{ background: s.sky }}>
@@ -124,6 +136,14 @@ function Guide({ m }: { m: BuildMeta }) {
           <h2>Everything you need</h2>
           <p class="hint">Tick blocks off as you collect them.{got.length > 0 && build && ` ${build.materials.filter(([id]) => got.includes(id)).length} of ${build.materials.length} collected.`}</p>
           <ul class="mats">{(build?.materials ?? []).map(([id, n]) => <li key={id}><label><input type="checkbox" checked={got.includes(id)} onChange={() => toggleGot(m.slug, id)} /><BlockIcon id={id} /><span>{itemName(id)}</span><b>{num(n)}</b><small>{stacks(id, n)}</small></label></li>)}</ul>
+          <h2>Take it into the game</h2>
+          <p class="hint">Made for Java Edition 1.21.4, with two free mods. Litematica shows the build as a see-through guide for you to fill in. WorldEdit places the whole build at once.</p>
+          <div class="files">{FILES.map(([kind, mod]) => <button key={kind} type="button" class="btn quiet" disabled={!build || saving !== ''} onClick={() => save(kind)}>{saving === kind ? 'Making the file' : `Get the ${mod} file`}</button>)}</div>
+          {told && <p class="hint" role="status">{told}</p>}
+          <details class="howto"><summary>Where the files go</summary>
+            <p><b>Litematica</b> Put the file in the <code>schematics</code> folder inside your <code>.minecraft</code> folder. In the game, press M and choose Load Schematics.</p>
+            <p><b>WorldEdit</b> Put the file in WorldEdit's own <code>schematics</code> folder. In the game, stand in front of the plot, facing north, and type <code>//schem load {m.slug}</code> and then <code>//paste -a</code>. Type <code>//undo</code> to take it back.</p>
+          </details>
           <p class="hint">Want more ideas? <a href={pinterest(s.name, t.label)} target="_blank" rel="noopener">See {inText(s)} {t.plural.toLowerCase()} on Pinterest</a></p>
         </div>}
       </div>

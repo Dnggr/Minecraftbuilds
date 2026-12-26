@@ -1,10 +1,10 @@
-import { block } from '../engine/blocks';
-import { DX, DZ, opp, type Cell } from '../engine/grid';
+import { GRAIN, block } from '../engine/blocks';
+import { opp, type Cell } from '../engine/grid';
+import { bend, joins, wallOf, type Get } from '../engine/states';
 
 /** A box in sixteenths of a block. t overrides the texture on every face; faces are n, e, s, w, up, down. */
 export interface Box { a: [number, number, number]; b: [number, number, number]; t?: string; front?: number; spin?: 0 | 1 | 2 }
 export interface Model { boxes: Box[]; cross?: string }
-type Get = (x: number, y: number, z: number) => Cell | undefined;
 
 const B = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, t?: string): Box => ({ a: [x0, y0, z0], b: [x1, y1, z1], t });
 /** Turn a box drawn for a block facing south so it faces f. */
@@ -13,14 +13,9 @@ const turn = (b: Box, f: number): Box => {
   for (let i = 0; i < n; i++) { const [x0, y0, z0] = a, [x1, y1, z1] = c; a = [16 - z1, y0, x0]; c = [16 - z0, y1, x1]; }
   return { ...b, a, b: c };
 };
-const isStair = (c?: Cell) => !!c && block(c.b).shape === 'stairs';
-const joins = (c: Cell | undefined, kind: string) => !!c && (block(c.b).solid || block(c.b).shape === kind || block(c.b).shape === 'glass' || (kind !== 'pane' && ['fence', 'wall'].includes(block(c.b).shape)) || (kind === 'pane' && block(c.b).shape === 'wall'));
 
-/** Blocks with a grain, which can stand or lie along either axis. */
-export const GRAIN = /_(log|stem)$|bamboo_block$|hay_block|pillar|basalt|bone_block/;
 export function model(c: Cell, get: Get): Model {
-  const d = block(c.b), { x, y, z, f, h } = c;
-  const side = (k: number) => get(x + DX[k], y, z + DZ[k]);
+  const d = block(c.b), { f, h } = c;
   switch (d.shape) {
     case 'cube': case 'glass': case 'leaves': {
       const log = GRAIN.test(c.b);
@@ -33,25 +28,24 @@ export function model(c: Cell, get: Get): Model {
       const q = (n: boolean, e: boolean, s: boolean, w: boolean) => B(w ? 0 : 8, hi, n ? 0 : 8, e ? 16 : 8, hi + 8, s ? 16 : 8);
       const half = [q(true, true, false, true), q(true, true, true, false), q(false, true, true, true), q(true, false, true, true)][f];
       const quad = (p: number, r: number) => { const has = (k: number) => p === k || r === k; return B(has(1) ? 8 : 0, hi, has(2) ? 8 : 0, has(1) ? 16 : 8, hi + 8, has(2) ? 16 : 8); };
-      const back = side(f), front = side(opp(f));
-      if (isStair(back) && back!.h === h && back!.f % 2 !== f % 2 && !(isStair(side(opp(back!.f))) && side(opp(back!.f))!.f === f && side(opp(back!.f))!.h === h)) return { boxes: [base, quad(f, back!.f)] };
-      if (isStair(front) && front!.h === h && front!.f % 2 !== f % 2 && !(isStair(side(front!.f)) && side(front!.f)!.f === f && side(front!.f)!.h === h)) return { boxes: [base, half, quad(opp(f), front!.f)] };
+      const q2 = bend(c, get);
+      if (q2.bend.startsWith('outer')) return { boxes: [base, quad(f, q2.by)] };
+      if (q2.bend.startsWith('inner')) return { boxes: [base, half, quad(opp(f), q2.by)] };
       return { boxes: [base, half] };
     }
     case 'fence': {
       const b = [B(6, 0, 6, 10, 16, 10)];
-      for (let k = 0; k < 4; k++) if (joins(side(k), 'fence')) for (const yy of [6, 12]) b.push(turn(B(7, yy, 10, 9, yy + 3, 16), k));
+      for (let k = 0; k < 4; k++) if (joins(c, k, get)) for (const yy of [6, 12]) b.push(turn(B(7, yy, 10, 9, yy + 3, 16), k));
       return { boxes: b };
     }
     case 'wall': {
-      const j = [0, 1, 2, 3].map((k) => joins(side(k), 'wall')), up = get(x, y + 1, z), b: Box[] = [];
-      const straight = (j[0] && j[2] && !j[1] && !j[3]) || (j[1] && j[3] && !j[0] && !j[2]);
-      if (!straight || up) b.push(B(4, 0, 4, 12, 16, 12));
-      j.forEach((on, k) => { if (on) b.push(turn(B(5, 0, straight && !up ? 8 : 12, 11, up ? 16 : 14, 16), k)); });
+      const { arms, post } = wallOf(c, get), b: Box[] = [];
+      if (post) b.push(B(4, 0, 4, 12, 16, 12));
+      arms.forEach((a, k) => { if (a !== 'none') b.push(turn(B(5, 0, post ? 12 : 8, 11, a === 'tall' ? 16 : 14, 16), k)); });
       return { boxes: b };
     }
     case 'pane': {
-      const j = [0, 1, 2, 3].map((k) => joins(side(k), 'pane')), b: Box[] = [];
+      const j = [0, 1, 2, 3].map((k) => joins(c, k, get)), b: Box[] = [];
       if ((j[0] && j[2]) || (j[1] && j[3])) { if (j[0] && j[2]) b.push(B(7, 0, 0, 9, 16, 16)); if (j[1] && j[3]) b.push(B(0, 0, 7, 16, 16, 9)); } else b.push(B(7, 0, 7, 9, 16, 9));
       if (!(j[0] && j[2])) { if (j[0]) b.push(B(7, 0, 0, 9, 16, 7)); if (j[2]) b.push(B(7, 0, 9, 9, 16, 16)); }
       if (!(j[1] && j[3])) { if (j[1]) b.push(B(9, 0, 7, 16, 16, 9)); if (j[3]) b.push(B(0, 0, 7, 7, 16, 9)); }

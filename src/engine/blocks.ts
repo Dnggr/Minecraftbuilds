@@ -23,6 +23,12 @@ export interface BlockDef {
   needs?: 'below' | 'behind' | 'hang' | 'dirt';
 }
 
+/** Blocks with a grain, which can stand or lie along either axis. */
+export const GRAIN = /(?<!mushroom)_(log|stem)$|bamboo_block$|hay_block|pillar|basalt|bone_block|froglight/;
+
+/** Blocks that drop when nothing is below them. */
+export const FALLS = new Set(['sand', 'red_sand', 'gravel', 'anvil']);
+
 export const TEXTURES: Record<string, Tex> = {};
 const BLOCKS: Record<string, BlockDef> = {};
 
@@ -90,8 +96,8 @@ for (const [n, [pl, seam, bark, strip]] of Object.entries(WOODS)) {
   const b = tex(`${n}_bark`, n === 'birch' ? 'birchbark' : 'bark', bark, seam);
   const s = tex(`${n}_strip`, 'grain', strip, seam);
   const end = tex(`${n}_end`, 'rings', strip, bark);
-  def(w.log, 'cube', b, { top: end });
-  def(w.stripped, 'cube', s, { top: end });
+  def(w.log, 'cube', b, { top: end, name: n === 'bamboo' ? 'Block of bamboo' : undefined });
+  def(w.stripped, 'cube', s, { top: end, name: n === 'bamboo' ? 'Block of stripped bamboo' : undefined });
   def(w.planks, 'cube', planks);
   def(w.stair, 'stairs', planks);
   def(w.slab, 'slab', planks);
@@ -255,7 +261,7 @@ for (const [d, c] of Object.entries(DYES)) {
   const g = tex(`${d}_glass`, 'glass', shade(c, 0.12), shade(c, 0.4));
   def(`${d}_stained_glass`, 'glass', g);
   def(`${d}_stained_glass_pane`, 'pane', g);
-  def(`${d}_candle`, 'candle', tex(`${d}_candle`, 'noise1', c, shade(c, -0.12)), { light: 6 });
+  def(`${d}_candle`, 'candle', tex(`${d}_candle`, 'noise1', c, shade(c, -0.12)), { light: 3 });
 }
 tex('clear_glass', 'glass', '#cfe9f2', '#f4fcff');
 def('glass', 'glass', 'clear_glass'); def('glass_pane', 'pane', 'clear_glass');
@@ -277,7 +283,7 @@ def('chain', 'chain', 'iron', { name: 'Iron chain' });
 def('end_rod', 'rod', 'white_glow', { light: 14 });
 def('lightning_rod', 'rod', tex('rodcopper', 'metal', '#c26d51', '#9a513b', '#d98a70'));
 def('ladder', 'ladder', tex('ladder', 'ladder', '#a07c48', '#7a5a30'));
-def('vine', 'vine', tex('vine', 'vine', '#4a7a28', '#2f5718'));
+def('vine', 'vine', tex('vine', 'vine', '#4a7a28', '#2f5718'), { name: 'Vines' });
 def('glow_lichen', 'vine', tex('lichen', 'vine', '#7d9e8f', '#a8cbb8'), { light: 7 });
 for (const w of ['oak', 'spruce', 'dark_oak', 'birch', 'warped', 'cherry', 'jungle', 'acacia', 'bamboo', 'crimson', 'pale_oak', 'mangrove'])
   def(`${w}_wall_sign`, 'sign', `${w}_planks`, { name: title(`${w}_sign`) });
@@ -322,7 +328,7 @@ def('potted_cactus', 'pot', 'potclay', { top: tex('cactus', 'reed', '#4f8030', '
 def('dead_bush', 'plant', tex('deadbush', 'grassy', '#8a6330', '#6a4a20'));
 def('wheat', 'plant', tex('wheat', 'grassy', '#d3b13a', '#a5852a'), { name: 'Wheat seeds' }); def('carrots', 'plant', tex('carrots', 'grassy', '#3f8f25', '#e07a1c'), { name: 'Carrot' });
 def('beetroots', 'plant', tex('beets', 'grassy', '#4a8a2a', '#8f1f2c'), { name: 'Beetroot seeds' });
-tex('pumpkin', 'flute', '#d9821f', '#b3630f'); def('pumpkin', 'cube', 'pumpkin'); def('jack_o_lantern', 'cube', 'pumpkin', { front: tex('jack', 'jack', '#d9821f', '#ffd84a'), light: 15 });
+tex('pumpkin', 'flute', '#d9821f', '#b3630f'); def('pumpkin', 'cube', 'pumpkin'); def('jack_o_lantern', 'cube', 'pumpkin', { name: 'Jack o\'Lantern', front: tex('jack', 'jack', '#d9821f', '#ffd84a'), light: 15 });
 tex('melon', 'flute', '#6f9a26', '#4e7216'); def('melon', 'cube', 'melon');
 def('amethyst_cluster', 'crystal', tex('cluster', 'crystal', '#b08ae6', '#7e57bd', '#e0caff'), { light: 5, needs: 'below' });
 tex('mushred', 'spots', '#b9241f', '#efe9e2'); def('red_mushroom_block', 'cube', 'mushred'); def('mushroom_stem', 'cube', tex('mushstem', 'grain', '#dad5c9', '#c3bdb0'));
