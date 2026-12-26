@@ -1,0 +1,162 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { block } from '../engine/blocks';
+import type { Build } from '../engine/generate';
+import { styleById } from '../engine/styles';
+import { buildMeshes, textureArray, uniforms } from './mesh';
+import { TEX_INDEX, averageColour } from './textures';
+
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+export interface ViewOpts { still?: boolean; reducedMotion?: boolean; spin?: boolean }
+
+export class Viewer {
+  private r: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(32, 1, 0.5, 600);
+  private ctl: OrbitControls; private u = uniforms(); private parts: { dispose(): void }[] = [];
+  private raf = 0; private dirty = true; private last = 0; private sun: THREE.DirectionalLight; private dead = false;
+  private move: { t: number; d: number; from: [THREE.Vector3, THREE.Vector3]; to: [THREE.Vector3, THREE.Vector3] } | null = null;
+  private lift = { from: 0, to: 0, t: 1 };
+  private ro?: ResizeObserver; private shownStep = -1; private roofOff = false;
+  /** Set when the person has moved the camera, so steps stop moving it for them. */
+  held = false;
+  onFrame?: (dt: number) => void;
+
+  constructor(private canvas: HTMLCanvasElement, public build: Build, private opts: ViewOpts = {}) {
+    const st = styleById(build.id.style), dusk = !!st.dusk;
+    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: !!opts.still, powerPreference: 'high-performance' });
+    this.r.setPixelRatio(opts.still ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.autoUpdate = false;
+    this.r.toneMapping = THREE.NoToneMapping;
+    this.scene.background = new THREE.Color(st.sky);
+    this.scene.fog = null;
+    const { min, max } = build, cx = (min[0] + max[0] + 1) / 2, cz = (min[2] + max[2] + 1) / 2, rad = Math.hypot(max[0] - min[0], max[2] - min[2], max[1]) / 2 + 6;
+    this.scene.add(new THREE.HemisphereLight(dusk ? '#a9a2e6' : '#eaf4ff', dusk ? '#4a3a63' : '#a08f78', dusk ? 1.55 : 1.9));
+    const sun = new THREE.DirectionalLight(dusk ? '#c3b4ff' : '#fff1d6', dusk ? 1.25 : 2.3);
+    sun.position.set(cx + rad * 0.75, rad * 1.5, cz + rad * 1.1); sun.target.position.set(cx, max[1] / 3, cz);
+    sun.castShadow = true; const s = sun.shadow; s.mapSize.set(2048, 2048);
+    Object.assign(s.camera, { left: -rad * 1.15, right: rad * 1.15, top: rad * 1.15, bottom: -rad * 1.15, near: 1, far: rad * 4 });
+    s.bias = -0.0006; s.normalBias = 0.05;
+    this.sun = sun;
+    this.scene.add(sun, sun.target);
+    this.u.uGlow.value = dusk ? 0.95 : 0.34;
+    const m = buildMeshes(build, this.u);
+    this.parts.push(m); this.scene.add(...m.meshes);
+    this.addGround(st.ground);
+    this.ctl = new OrbitControls(this.cam, canvas);
+    Object.assign(this.ctl, { enableDamping: !opts.still, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.495, minDistance: 5, maxDistance: rad * 7, enablePan: true, zoomSpeed: 0.8 });
+    this.ctl.addEventListener('change', () => { this.dirty = true; });
+    this.ctl.addEventListener('start', () => { this.held = true; this.move = null; });
+    this.u.uP.value = build.cells.length + 999;
+    this.resize();
+    const [p, t] = this.pose(null); this.cam.position.copy(p); this.ctl.target.copy(t); this.ctl.update();
+    if (!opts.still) { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas.parentElement ?? canvas); this.raf = requestAnimationFrame(this.tick); }
+  }
+
+  private addGround(id: string) {
+    const { min, max } = this.build, pad = 5, x0 = min[0] - pad, z0 = min[2] - pad, w = max[0] - min[0] + 1 + pad * 2, d = max[2] - min[2] + 1 + pad * 2;
+    const b = block(id), mk = (key: string, rx: number, ry: number) => {
+      const src = textureArray().image.data as unknown as Uint8Array, i = TEX_INDEX[key] * 1024;
+      const t = new THREE.DataTexture(new Uint8Array(src.slice(i, i + 1024)), 16, 16); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.flipY = true; t.anisotropy = 4; t.needsUpdate = true;
+      return new THREE.MeshLambertMaterial({ map: t });
+    };
+    const side = mk(b.side, w, 1), side2 = mk(b.side, d, 1), top = mk(b.top, w, d);
+    const g = new THREE.BoxGeometry(w, 1, d), mats = [side2, side2, top, top, side, side], mesh = new THREE.Mesh(g, mats);
+    mesh.position.set(x0 + w / 2, -0.5, z0 + d / 2); mesh.receiveShadow = true;
+    const under = ['grass_block', 'podzol', 'snow_block'].includes(id) ? 'dirt' : b.side;
+    const m2 = [mk(under, d, 1), mk(under, d, 1), mk(under, w, d), mk(under, w, d), mk(under, w, 1), mk(under, w, 1)], low = new THREE.Mesh(g, m2);
+    low.position.set(x0 + w / 2, -1.5, z0 + d / 2);
+    this.scene.add(mesh, low);
+    this.parts.push({ dispose() { g.dispose(); for (const m of [...mats, ...m2]) { m.map?.dispose(); m.dispose(); } } });
+  }
+
+  /** Camera position and target that show the whole build, or the inside while a floor is being furnished. */
+  private pose(step: number | null): [THREE.Vector3, THREE.Vector3] {
+    const { max, steps, cells } = this.build, st = step === null ? null : steps[step];
+    const [x0, z0, x1, z1] = this.build.core;
+    let lo = [x0, 0, z0], hi = [x1 + 1, max[1] + 1, z1 + 2], el = 0.4, az = 0.62, k = 1;
+    if (st && st.cut !== null) {
+      const cs = cells.slice(st.from, st.to);
+      lo = [Math.min(...cs.map((c) => c.x)), Math.min(...cs.map((c) => c.y)), Math.min(...cs.map((c) => c.z))]; hi = [Math.max(...cs.map((c) => c.x)) + 1, Math.max(...cs.map((c) => c.y)), Math.max(...cs.map((c) => c.z)) + 1];
+      hi[1] = Math.min(hi[1], st.cut); lo[1] = Math.min(lo[1], hi[1]);
+      const grow = Math.max(0, 11 - (hi[0] - lo[0]), 11 - (hi[2] - lo[2])) / 2; lo[0] -= grow; hi[0] += grow; lo[2] -= grow; hi[2] += grow;
+      el = 1.02; az = 0.38; k = 1.08;
+    } else if (step !== null && st && (st.phase === 'foundation')) { hi[1] = 4; el = 0.62; }
+    const t = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
+    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    // Fit the eight corners of the box into the view, whatever its shape.
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), up = new THREE.Vector3().crossVectors(dir, right);
+    const tv = Math.tan((this.cam.fov * Math.PI) / 360), th = tv * this.cam.aspect; let dist = 6;
+    for (let i = 0; i < 8; i++) { const v = new THREE.Vector3(i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]).sub(t), z = v.dot(dir); dist = Math.max(dist, z + Math.abs(v.dot(right)) / th, z + Math.abs(v.dot(up)) / tv); }
+    return [t.clone().addScaledVector(dir, dist * 1.07 * k), t];
+  }
+
+  resize() {
+    const p = this.canvas.parentElement; const w = this.opts.still ? this.canvas.width : p?.clientWidth || 300, h = this.opts.still ? this.canvas.height : p?.clientHeight || 300;
+    if (!w || !h) return;
+    this.r.setSize(w, h, !this.opts.still); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.dirty = true;
+    if (!this.held && this.ctl) this.snap();
+  }
+  private snap() { const [p, t] = this.pose(this.shownStep < 0 ? null : this.shownStep); this.cam.position.copy(p); this.ctl.target.copy(t); this.ctl.update(); }
+
+  /** Progress in blocks. Fractions keep a block in mid-fall. */
+  setProgress(p: number, blocksPerSecond = 30) {
+    const reduce = this.opts.reducedMotion;
+    this.u.uFall.value = reduce ? 0.001 : Math.max(1, blocksPerSecond * 0.42);
+    this.u.uP.value = p; this.dirty = true; this.r.shadowMap.needsUpdate = true;
+  }
+  /** Everything, landed. */
+  finish() { this.u.uP.value = this.build.cells.length + 9999; this.dirty = true; this.r.shadowMap.needsUpdate = true; }
+
+  /** Which step is on screen: moves the camera and lifts the roof when the work is inside. */
+  setStep(i: number | null) {
+    const n = i ?? -1; if (n === this.shownStep) return;
+    this.shownStep = n;
+    this.applyCut();
+    if (!this.held) this.glide(...this.pose(i));
+  }
+  setRoofOff(on: boolean) { this.roofOff = on; this.applyCut(); }
+  private applyCut() {
+    const st = this.build.steps[this.shownStep];
+    let cut = st?.cut ?? null, from = this.shownStep;
+    if (cut === null && this.roofOff) { const rooms = this.build.steps.filter((s) => s.cut !== null); cut = Math.max(...rooms.map((s) => s.cut!)); from = 1e6; }
+    if (cut === null) this.lift = { from: this.u.uLift.value, to: 0, t: 0 };
+    else {
+      const was = this.u.uCut.value, down = this.u.uLift.value;
+      this.u.uCut.value = cut; this.u.uCutStep.value = from;
+      if (was !== cut || down < 1) this.lift = { from: was === cut ? down : was < 900 && down === 1 && cut > was ? 1 : 0, to: 1, t: 0 };
+    }
+    if (this.opts.still || this.opts.reducedMotion) { this.u.uLift.value = this.lift.to; this.lift.t = 1; }
+    this.dirty = true; this.r.shadowMap.needsUpdate = true;
+  }
+  resetView() { this.held = false; this.glide(...this.pose(this.shownStep < 0 ? null : this.shownStep)); }
+  zoom(k: number) { this.held = true; const t = this.ctl.target, p = t.clone().add(this.cam.position.clone().sub(t).multiplyScalar(k)); this.glide(p, t.clone(), 0.25); }
+  turn(a: number) { this.held = true; const t = this.ctl.target; this.glide(this.cam.position.clone().sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), a).add(t), t.clone(), 0.35); }
+  private glide(p: THREE.Vector3, t: THREE.Vector3, d = 1.1) {
+    if (this.opts.still || this.opts.reducedMotion) { this.cam.position.copy(p); this.ctl.target.copy(t); this.ctl.update(); this.dirty = true; return; }
+    this.move = { t: 0, d, from: [this.cam.position.clone(), this.ctl.target.clone()], to: [p, t] };
+  }
+
+  private tick = (now: number) => {
+    if (this.dead) return;
+    this.raf = requestAnimationFrame(this.tick);
+    const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
+    this.onFrame?.(dt);
+    if (this.move) {
+      const m = this.move; m.t = Math.min(1, m.t + dt / m.d); const k = ease(m.t);
+      // Swing around the target rather than cutting through the building.
+      const t = m.from[1].clone().lerp(m.to[1], k), a = new THREE.Spherical().setFromVector3(m.from[0].clone().sub(m.from[1])), b = new THREE.Spherical().setFromVector3(m.to[0].clone().sub(m.to[1]));
+      let dth = b.theta - a.theta; if (dth > Math.PI) dth -= 2 * Math.PI; if (dth < -Math.PI) dth += 2 * Math.PI;
+      this.cam.position.setFromSpherical(new THREE.Spherical(a.radius + (b.radius - a.radius) * k, a.phi + (b.phi - a.phi) * k, a.theta + dth * k)).add(t);
+      this.ctl.target.copy(t); this.dirty = true; if (m.t >= 1) this.move = null;
+    } else if (this.opts.spin && !this.held) { const t = this.ctl.target; this.cam.position.sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.12).add(t); this.dirty = true; }
+    if (this.lift.t < 1) { this.lift.t = Math.min(1, this.lift.t + dt / 0.7); this.u.uLift.value = this.lift.from + (this.lift.to - this.lift.from) * ease(this.lift.t); if (this.lift.t >= 1 && this.lift.to === 0) this.u.uCut.value = 999; this.dirty = true; this.r.shadowMap.needsUpdate = true; }
+    this.ctl.update();
+    if (this.dirty) { this.dirty = false; this.r.render(this.scene, this.cam); }
+  };
+  renderNow() { this.r.shadowMap.needsUpdate = true; this.r.render(this.scene, this.cam); }
+  dispose() {
+    this.dead = true; cancelAnimationFrame(this.raf); this.ro?.disconnect(); this.ctl.dispose(); this.parts.forEach((p) => p.dispose()); this.sun.dispose(); this.r.dispose();
+    if (this.opts.still) return;
+    this.r.forceContextLoss();
+  }
+}
+export { averageColour };
