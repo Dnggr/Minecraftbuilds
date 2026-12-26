@@ -273,7 +273,7 @@ def('soul_lantern', 'lantern', 'soul', { top: 'iron', light: 10 });
 def('torch', 'torch', 'stick', { top: 'flame', light: 14 });
 def('soul_torch', 'torch', 'stick', { top: 'soul', light: 10 });
 def('wall_torch', 'torch', 'stick', { top: 'flame', light: 14, needs: 'behind', name: 'Torch' });
-def('chain', 'chain', 'iron');
+def('chain', 'chain', 'iron', { name: 'Iron chain' });
 def('end_rod', 'rod', 'white_glow', { light: 14 });
 def('lightning_rod', 'rod', tex('rodcopper', 'metal', '#c26d51', '#9a513b', '#d98a70'));
 def('ladder', 'ladder', tex('ladder', 'ladder', '#a07c48', '#7a5a30'));

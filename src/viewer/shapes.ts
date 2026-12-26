@@ -16,12 +16,14 @@ const turn = (b: Box, f: number): Box => {
 const isStair = (c?: Cell) => !!c && block(c.b).shape === 'stairs';
 const joins = (c: Cell | undefined, kind: string) => !!c && (block(c.b).solid || block(c.b).shape === kind || block(c.b).shape === 'glass' || (kind !== 'pane' && ['fence', 'wall'].includes(block(c.b).shape)) || (kind === 'pane' && block(c.b).shape === 'wall'));
 
+/** Blocks with a grain, which can stand or lie along either axis. */
+export const GRAIN = /_(log|stem)$|bamboo_block$|hay_block|pillar|basalt|bone_block/;
 export function model(c: Cell, get: Get): Model {
   const d = block(c.b), { x, y, z, f, h } = c;
   const side = (k: number) => get(x + DX[k], y, z + DZ[k]);
   switch (d.shape) {
     case 'cube': case 'glass': case 'leaves': {
-      const log = /_(log|stem)$|bamboo_block$|hay_block|pillar|basalt|bone_block/.test(c.b);
+      const log = GRAIN.test(c.b);
       return { boxes: [{ ...B(0, 0, 0, 16, 16, 16), front: d.front ? f : undefined, spin: log ? (f as 0 | 1 | 2) : 0 }] };
     }
     case 'slab': return { boxes: [h ? B(0, 8, 0, 16, 16, 16) : B(0, 0, 0, 16, 8, 16)] };

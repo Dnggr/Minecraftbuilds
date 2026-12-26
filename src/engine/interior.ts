@@ -24,7 +24,7 @@ export function interior(s: Shell): Room[] {
   linkRooms(s, reserved, keepOpen);
   const rooms = partition(s, reserved);
   for (const r of rooms) furnish(s, r, reserved[r.k]);
-  light(s, rooms);
+  light(s, rooms, reserved);
   return rooms;
 }
 
@@ -57,7 +57,11 @@ function linkRooms(s: Shell, reserved: Set<number>[], keepOpen: Set<number>[]) {
     best.sort((a, b) => a.cost - b.cost);
     const { cells, ends } = best[0];
     doorways.push({ cells, y });
-    for (const [x, z] of cells) { s.g.del(x, y, z); s.g.del(x, y + 1, z); }
+    for (const [x, z] of cells) {
+      s.g.del(x, y, z); s.g.del(x, y + 1, z);
+      // What is left of a post above the opening rests on the wall fill beside it, so it goes up with the fill.
+      for (let q = y + 2; q < s.plane(n.k + 1); q++) { const c = s.g.get(x, q, z); if (c && s.steps[c.step].title.startsWith('Raise the')) c.step++; }
+    }
     for (const e of ends) reserved[n.k].add(e);
     return true;
   };
@@ -91,7 +95,7 @@ function linkRooms(s: Shell, reserved: Set<number>[], keepOpen: Set<number>[]) {
         const q = at(i); run.push(q);
         if (!lo.has(q) || !hi.has(q) || bad(q)) ok = false;
         const wx = ux(q) + DX[side], wz = uz(q) + DZ[side];
-        if (lo.has(k2(wx, wz))) ok = false; // must hug a wall
+        if (lo.has(k2(wx, wz)) || !s.g.has(wx, y + i, wz)) ok = false; // must hug a wall, and not the opening of a bay window
         if (s.winAt.has((y + i) * 65536 + k2(wx, wz))) score += 1;
       }
       if (!ok) continue;
@@ -229,7 +233,7 @@ function items(s: Shell): Record<string, () => Item> {
     table8: () => ({ say: 'a long table for eight', bits: table(4, 2, true), centre: true }),
     sofa: () => ({ say: 'a sofa on a rug', bits: [[0, 0, 0, F.stair, 2], [1, 0, 0, F.stair, 2], [2, 0, 0, F.stair, 2], [0, 1, 0, rug], [1, 1, 0, rug], [2, 1, 0, rug], [0, 2, 0, rug], [1, 2, 0, rug], [2, 2, 0, rug]] }),
     armchair: () => ({ say: 'an armchair with a plant beside it', bits: [[0, 0, 0, F.stair, 2], [1, 0, 0, W.planks], [1, 0, 1, pot]] }),
-    fireplace: () => ({ say: 'a fireplace', bits: [[0, 0, 0, stat], [2, 0, 0, stat], [1, 0, 0, 'campfire'], [0, 0, 1, stat], [2, 0, 1, stat], [0, 0, 2, 'stone_brick_slab'], [1, 0, 2, 'stone_brick_slab'], [2, 0, 2, 'stone_brick_slab'], [0, 0, 3, candle], [2, 0, 3, pot]] }),
+    fireplace: () => ({ say: 'a fireplace', bits: [[0, 0, 0, stat], [2, 0, 0, stat], [1, 0, 0, 'campfire'], [0, 0, 1, stat], [2, 0, 1, stat], [0, 0, 2, 'stone_brick_slab', 0, 1], [1, 0, 2, 'stone_brick_slab', 0, 1], [2, 0, 2, 'stone_brick_slab', 0, 1], [0, 0, 3, candle], [2, 0, 3, pot]] }),
     books: () => ({ say: 'a wall of bookshelves', bits: [0, 1, 2].flatMap((a) => [0, 1, 2].map((y): Bit => [a, 0, y, (a + y) % 4 === 3 ? 'chiseled_bookshelf' : 'bookshelf'])) }),
     booktall: () => ({ say: 'a narrow bookcase', bits: [[0, 0, 0, 'bookshelf'], [0, 0, 1, 'bookshelf'], [0, 0, 2, 'bookshelf'], [0, 0, 3, W.slab]] }),
     stack: () => ({ say: 'free-standing bookshelves', bits: [0, 1, 2].flatMap((a): Bit[] => [[a, 1, 0, 'bookshelf'], [a, 1, 1, 'bookshelf'], [a, 1, 2, W.slab]]), centre: true }),
@@ -271,7 +275,7 @@ function items(s: Shell): Record<string, () => Item> {
     showcase: () => ({ say: 'a glass display case', bits: [[0, 0, 0, p.trim.full], [0, 0, 1, 'amethyst_cluster'], [1, 0, 0, p.trim.full], [1, 0, 1, pot]] }),
     engine: () => ({ say: 'a machine block with pipes', bits: [[0, 0, 0, 'blast_furnace', 0], [1, 0, 0, 'piston'], [2, 0, 0, metalB], [0, 0, 1, metalB], [1, 0, 1, 'observer', 0], [2, 0, 1, 'lightning_rod'], [0, 0, 2, 'lightning_rod']] }),
     servers: () => ({ say: 'a control cabinet', bits: [[0, 0, 0, 'observer', 0], [1, 0, 0, 'observer', 0], [0, 0, 1, 'observer', 0], [1, 0, 1, 'observer', 0], [0, 0, 2, 'smooth_stone_slab'], [1, 0, 2, 'smooth_stone_slab']] }),
-    turbine: () => ({ say: 'the main turbine', bits: [0, 1, 2].flatMap((a): Bit[] => [[a, 1, 0, a === 1 ? 'redstone_block' : metalB], [a, 1, 1, p.trim.full], [a, 2, 0, a === 1 ? 'piston' : metalB], [a, 2, 1, p.trim.slab]]), centre: true }),
+    turbine: () => ({ say: 'the main turbine', bits: [0, 1, 2].flatMap((a): Bit[] => [[a, 1, 0, a === 1 ? 'red_concrete' : metalB], [a, 1, 1, p.trim.full], [a, 2, 0, a === 1 ? 'piston' : metalB], [a, 2, 1, p.trim.slab]]), centre: true }),
     millstone: () => ({ say: 'the millstone', bits: [[0, 1, 0, 'smooth_stone'], [1, 1, 0, 'smooth_stone'], [0, 2, 0, 'smooth_stone'], [1, 2, 0, 'smooth_stone'], [0, 1, 1, 'smooth_stone_slab'], [1, 2, 1, 'smooth_stone_slab'], [1, 1, 1, 'grindstone', 0]], centre: true }),
     enchant: () => ({ say: 'an enchanting table', bits: [[0, 0, 0, 'enchanting_table']], centre: true }),
     ender: () => ({ say: 'an ender chest', bits: [[0, 0, 0, 'ender_chest', 0]] }),
@@ -300,7 +304,7 @@ const SCRIPT: Record<RoomKind, [string, number][]> = {
   barracks: [['bunk', 4], ['rack', 1], ['table2', 1], ['chests', 1], ['target', 1]],
   armory: [['rack', 3], ['tools', 1], ['chests', 1], ['target', 1], ['anvil', 1], ['barrels', 1]],
   stable: [['stall', 5], ['hay', 3], ['barrels', 1], ['quench', 1], ['chest', 1]],
-  hayloft: [['hay', 4], ['hay2', 3], ['barrels', 1], ['chests', 1], ['bunk', 1]],
+  hayloft: [['chests', 1], ['barrels', 1], ['hay', 4], ['hay2', 3], ['barrels', 1], ['chests', 1], ['bunk', 1]],
   garden: [['bed1', 6], ['bed2', 3], ['treepot', 2], ['compost', 1], ['table2', 1], ['quench', 1]],
   storage: [['store', 4], ['aisle', 2], ['barrels', 3], ['chests', 2], ['chest', 1], ['craft', 1], ['hay', 1], ['barrel1', 1], ['crate', 1], ['pot', 1]],
   office: [['desk', 2], ['shelf', 1], ['booktall', 2], ['armchair', 1], ['cartog', 1], ['chest', 1], ['plant', 1]],
@@ -340,6 +344,8 @@ function furnish(s: Shell, room: Room, reserved: Set<number>) {
       const x = ux(c) + DX[rt] * a + DX[f] * o, z = uz(c) + DZ[rt] * a + DZ[f] * o, q = k2(x, z), soft = block(b).shape === 'carpet';
       if (!room.cells.has(q) || (reserved.has(q) && !soft) || g.has(x, y0 + y, z) || y0 + y >= ceil || (y === 0 && !g.solid(x, y0 - 1, z))) return false;
       if (o === 0 && !it.centre) { const wx = x - DX[f], wz = z - DZ[f]; if (!isWall(k2(wx, wz))) return false; if (FULL(b) && s.winAt.has((y0 + y) * 65536 + k2(wx, wz))) return false; }
+      // Shelves and mirrors need the wall behind them at their own height, which a bay window does not give.
+      if (o === 0 && y > 0 && !it.centre && !g.has(x - DX[f], y0 + y, z - DZ[f]) && !cells.some((e) => e.x === x && e.z === z && e.y === y0 + y - 1)) return false;
       cells.push({ x, y: y0 + y, z, b, f: (f + fr) & 3, h });
     }
     const before = base;
@@ -363,7 +369,10 @@ function furnish(s: Shell, room: Room, reserved: Set<number>) {
   const plan: [string, number][] = [...SCRIPT[room.kind]];
   if (area < 14) plan.unshift(['crate', 1], ['chest', 1]);
   if (area > 40) plan.push(...SCRIPT[room.kind].filter(([n]) => !ONCE.has(n)));
-  for (const [name, max] of plan) {
+  // Cramped rooms fall back on pieces that fit in any corner.
+  for (const n of ['crate', 'chest', 'barrel1', 'pot', 'craft']) plan.push([n, 1]);
+  for (const [i, [name, max]] of plan.entries()) {
+    if (i >= plan.length - 5 && placed.size >= 4) break;
     if (name === 'pew' && room.kind === 'chapel') { doPews(); continue; }
     let n = 0;
     const it = lib[name]();
@@ -390,30 +399,34 @@ export function lightMap(s: Shell, limit?: (x: number, z: number) => boolean) {
   const buckets: [number, number, number][][] = Array.from({ length: 16 }, () => []);
   for (const c of s.g.cells.values()) { const l = block(c.b).light; if (l) { level.set(key(c.x, c.y, c.z), l); buckets[l].push([c.x, c.y, c.z]); } }
   const top = Math.max(...s.vols.map((v) => s.plane(v.S))) + 14;
-  for (let l = 15; l > 1; l--) for (const [x, y, z] of buckets[l]) {
+  const spread = () => { for (let l = 15; l > 1; l--) for (const [x, y, z] of buckets[l]) {
     if (level.get(key(x, y, z)) !== l) continue;
     for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
-      const X = x + a, Y = y + b, Z = z + c; if (Y < 0 || Y > top || Math.abs(X) > 60 || Math.abs(Z) > 60) continue;
+      const X = x + a, Y = y + b, Z = z + c; if (Y < 0 || Y > top || Math.abs(X) > 90 || Math.abs(Z) > 90) continue;
       if (limit && !limit(X, Z)) continue;
       const kk = key(X, Y, Z); if ((level.get(kk) ?? 0) >= l - 1 || !lets(s.g.get(X, Y, Z)?.b)) continue;
       level.set(kk, l - 1); buckets[l - 1].push([X, Y, Z]);
     }
-  }
-  return (x: number, y: number, z: number) => level.get(key(x, y, z)) ?? 0;
+  } buckets.forEach((b) => { b.length = 0; }); };
+  spread();
+  /** Tell the map about a lamp placed since. Lamps only ever add light, so nothing else has to be worked out again. */
+  const add = (x: number, y: number, z: number) => { const l = block(s.g.get(x, y, z)!.b).light; if (l > (level.get(key(x, y, z)) ?? 0)) { level.set(key(x, y, z), l); buckets[l].push([x, y, z]); spread(); } };
+  return Object.assign((x: number, y: number, z: number) => level.get(key(x, y, z)) ?? 0, { add });
 }
 const HANGABLE = (s: Shell, x: number, y: number, z: number) => { const c = s.g.get(x, y, z); if (!c) return false; const sh = block(c.b).shape; return sh === 'cube' || sh === 'glass' || sh === 'fence' || sh === 'wall' || ((sh === 'stairs' || sh === 'slab') && c.h === 0); };
 
-function light(s: Shell, rooms: Room[]) {
+function light(s: Shell, rooms: Room[], reserved: Set<number>[]) {
   const { p } = s, rod = p.lamp === 'end_rod', lamp = p.lamp;
-  const maxK = Math.max(...rooms.map((r) => r.k));
+  const maxK = Math.max(...rooms.map((r) => r.k)), lv = lightMap(s);
   for (let k = 0; k <= maxK; k++) {
     const here = rooms.filter((r) => r.k === k);
-    s.begin('lighting', `Light the ${ORD[k]} floor`, `Hang ${nice(lamp)} from the ceiling so no floor block is dark. Use chains where the ceiling is high, and stand a lamp on the floor where nothing can hang.`,
+    s.begin('lighting', `Light the ${ORD[k]} floor`, `Hang ${nice(lamp)} from the ceiling so no floor block is dark.`,
       'Mobs only spawn at light level 0. Press F3 and check "block light" in the corners.', s.plane(k + 1));
+    s.say((has) => `${has(lamp) ? `Hang ${nice(lamp)} from the ceiling so no floor block is dark.` : 'Light every corner so no floor block is dark.'}${has('chain') ? ' Use iron chains where the ceiling is high.' : ''}${rod && has('lantern') ? ' Stand a lantern on the floor or on the furniture where nothing can hang.' : ' Where nothing can hang, stand one on the floor or on the furniture.'}`);
     for (const room of here) {
       const y = room.y, cells = [...room.cells];
       for (let guard = 0; guard < 24; guard++) {
-        const lv = lightMap(s), dark = cells.filter((c) => lets(s.g.get(ux(c), y, uz(c))?.b) && (guard + k === 0 && room === here[0] || lv(ux(c), y, uz(c)) < (guard === 0 ? 7 : 4)));
+        const dark = cells.filter((c) => lets(s.g.get(ux(c), y, uz(c))?.b) && (guard + k === 0 && room === here[0] || lv(ux(c), y, uz(c)) < (guard === 0 ? 7 : 4)));
         if (!dark.length) break;
         const tx = dark.reduce((t, c) => t + ux(c), 0) / dark.length, tz = dark.reduce((t, c) => t + uz(c), 0) / dark.length;
         const focus = dark.reduce((a, b) => (Math.hypot(ux(a) - tx, uz(a) - tz) <= Math.hypot(ux(b) - tx, uz(b) - tz) ? a : b));
@@ -427,17 +440,17 @@ function light(s: Shell, rooms: Room[]) {
           let clear = true; for (let q = at; q < cy; q++) if (s.air.has(q * 65536 + c)) clear = false;
           if (!clear) continue;
           for (let q = cy - 1; q > at; q--) s.g.put(x, q, z, 'chain');
-          s.g.put(x, at, z, lamp, 0, 1); ok = true; break;
+          s.g.put(x, at, z, lamp, 0, 1); lv.add(x, at, z); ok = true; break;
         }
         if (!ok) for (const c of near) {
           const x = ux(c), z = uz(c), b = s.g.get(x, y, z), up = rod ? 'lantern' : lamp;
-          if (b && FULL(b.b) && !s.g.has(x, y + 1, z)) { s.g.put(x, y + 1, z, up); ok = true; break; }
+          if (b && FULL(b.b) && !s.g.has(x, y + 1, z)) { s.g.put(x, y + 1, z, up); lv.add(x, y + 1, z); ok = true; break; }
         }
         if (!ok) for (const c of near) {
-          const x = ux(c), z = uz(c); if (s.g.has(x, y, z) || !s.g.solid(x, y - 1, z) || s.air.has(y * 65536 + c)) continue;
+          const x = ux(c), z = uz(c); if (reserved[k].has(c) || s.g.has(x, y, z) || !s.g.solid(x, y - 1, z) || s.air.has(y * 65536 + c)) continue;
           const b0 = components(s, room); s.g.put(x, y, z, rod ? 'lantern' : lamp); const b1 = components(s, room);
           if (b1.n > b0.n || !b1.size) { s.g.del(x, y, z); continue; }
-          ok = true; break;
+          lv.add(x, y, z); ok = true; break;
         }
         if (!ok) break;
       }

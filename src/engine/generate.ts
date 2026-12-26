@@ -12,18 +12,21 @@ export interface Build { id: BuildId; cells: Cell[]; steps: Step[]; materials: [
 
 /** How many items a cell costs. Two-part blocks are paid for once. */
 export const cost = (c: Cell) => ((block(c.b).shape === 'door' || block(c.b).shape === 'bed') && c.h === 1 ? 0 : 1);
-export const itemId = (id: string) => (id === 'wall_torch' ? 'torch' : id.replace(/_wall_(banner|sign)$/, '_$1'));
+export const itemId = (id: string) => (id === 'wall_torch' ? 'torch' : id === 'dirt_path' || id === 'farmland' ? 'dirt' : id.replace(/_wall_(banner|sign)$/, '_$1'));
 
 /** The block that stands for an item in a list: a sign you carry is drawn as the sign on the wall. */
 export const itemBlock = (id: string) => (hasBlock(id) ? id : id.replace(/_(sign|banner)$/, '_wall_$1'));
 export const itemName = (id: string) => block(itemBlock(id)).name.replace(/ wall (sign|banner)$/, ' $1');
 
+/** Candles, torches and standing lanterns need the middle of the face below them, which low slabs and stairs do not have. */
+const carries = (c: Cell | undefined) => { if (!c) return false; const { shape } = block(c.b); return ['cube', 'glass', 'fence', 'wall'].includes(shape) || ((shape === 'slab' || shape === 'stairs') && c.h === 1); };
 const SOIL = new Set(['grass_block', 'dirt', 'coarse_dirt', 'podzol', 'moss_block', 'mud', 'farmland']);
 /** Could a player place this right now, given what already stands? */
 export function placeable(g: { get: Grid['get'] }, c: Cell, ground: string): boolean {
   const { x, y, z } = c, d = block(c.b), at = (a: number, b: number, e: number) => g.get(a, b, e);
   const floor = (yy: number) => yy === -1;
   if (d.shape === 'door' && c.h === 1) return at(x, y - 1, z)?.b === c.b;
+  if (d.shape === 'candle' || d.shape === 'torch' && d.needs === 'below' || d.shape === 'lantern' && c.h === 0) return floor(y - 1) || carries(at(x, y - 1, z));
   if (d.needs === 'below') return floor(y - 1) || !!at(x, y - 1, z);
   if (d.needs === 'dirt') { const b = at(x, y - 1, z)?.b ?? (floor(y - 1) ? ground : ''); return SOIL.has(b) || (c.b === 'bamboo' && b === 'bamboo'); }
   if (d.needs === 'behind') { const b = at(x - DX[c.f], y, z - DZ[c.f]); return !!b && (block(b.b).solid || d.shape !== 'ladder'); }

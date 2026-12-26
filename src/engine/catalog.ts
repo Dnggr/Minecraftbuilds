@@ -9,8 +9,8 @@ export interface BuildMeta {
 export const CATALOG = rows as BuildMeta[];
 const bySlug = new Map(CATALOG.map((m) => [m.slug, m]));
 export const findBuild = (slug: string) => bySlug.get(slug);
-export const LEVELS = ['Beginner', 'Easy', 'Medium', 'Expert'];
-export const SIZES = ['Small', 'Medium', 'Large', 'Huge'];
+export const LEVELS = ['Skilled', 'Advanced', 'Expert', 'Master'];
+export const SIZES = ['Medium', 'Large', 'Huge', 'Colossal'];
 export const loadBuild = (m: BuildMeta): Build => generate({ style: m.style, type: m.type, v: m.v, seed: m.seed });
 /** Picked by eye from the contact sheets, one per style. */
 export const FEATURED = (['medieval/manor/1', 'japanese/castle/1', 'steampunk/library/2', 'modern/house/0', 'fantasy/castle/0', 'cyberpunk/apartments/0', 'brutalist/library/2', 'nordic/temple/2', 'desert/library/2', 'gothic/temple/1', 'classical/temple/2', 'tropical/manor/0'])

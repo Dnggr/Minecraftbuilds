@@ -9,7 +9,7 @@ export function walk(g: Grid, sx: number, sy: number, sz: number) {
   const floor = (x: number, y: number, z: number) => y === 0 ? g.get(x, -1, z)?.b !== 'water' : !open(x, y - 1, z) && !['fence', 'wall', 'pane'].includes(block(g.get(x, y - 1, z)!.b).shape);
   const fits = (x: number, y: number, z: number) => open(x, y, z) && open(x, y + 1, z);
   const seen = new Set<string>(), q: [number, number, number][] = [[sx, sy, sz]];
-  const go = (x: number, y: number, z: number) => { const k = `${x},${y},${z}`; if (!seen.has(k) && Math.abs(x) < 50 && Math.abs(z) < 50) { seen.add(k); q.push([x, y, z]); } };
+  const go = (x: number, y: number, z: number) => { const k = `${x},${y},${z}`; if (!seen.has(k) && Math.abs(x) < 90 && Math.abs(z) < 90) { seen.add(k); q.push([x, y, z]); } };
   seen.add(`${sx},${sy},${sz}`);
   while (q.length) {
     const [x, y, z] = q.pop()!;

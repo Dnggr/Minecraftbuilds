@@ -80,14 +80,22 @@ export class Viewer {
       const grow = Math.max(0, 11 - (hi[0] - lo[0]), 11 - (hi[2] - lo[2])) / 2; lo[0] -= grow; hi[0] += grow; lo[2] -= grow; hi[2] += grow;
       el = 0.98; az = 0.42; k = 0.98;
     } else if (step !== null && st && (st.phase === 'foundation')) { hi[1] = 4; el = 0.62; }
-    if (this.opts.whole && !st?.cut) { const { min } = this.build; lo = [min[0] - 3, -2, min[2] - 3]; hi = [max[0] + 4, max[1] + 1, max[2] + 4]; }
     const t = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     // Fit the eight corners of the box into the view, whatever its shape.
     const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), up = new THREE.Vector3().crossVectors(dir, right);
     const tv = Math.tan((this.cam.fov * Math.PI) / 360), th = tv * this.cam.aspect; let dist = 6;
     for (let i = 0; i < 8; i++) { const v = new THREE.Vector3(i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]).sub(t), z = v.dot(dir); dist = Math.max(dist, z + Math.abs(v.dot(right)) / th, z + Math.abs(v.dot(up)) / tv); }
-    return [t.clone().addScaledVector(dir, dist * 1.07 * k), t];
+    if (st && st.cut !== null) return [t.clone().addScaledVector(dir, dist * 1.07 * k), t];
+    // A box is a poor guess for a building with spires, so close in on the blocks themselves: find where they land on screen, centre that, and move to where it just fits.
+    const far = this.opts.whole ? 99 : 1, pts = cells.filter((c) => c.x >= x0 - far && c.x <= x1 + far && c.z >= z0 - far && c.z <= z1 + far + 1 && c.y < hi[1]).map((c) => new THREE.Vector3(c.x + 0.5, c.y + 0.5, c.z + 0.5)), v = new THREE.Vector3();
+    for (let i = 0; i < 6 && pts.length; i++) {
+      let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+      for (const q of pts) { v.subVectors(q, t); const z = Math.max(1, dist - v.dot(dir)), x = v.dot(right) / z, y = v.dot(up) / z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+      t.addScaledVector(right, ((a + b) / 2) * dist); t.y += (((c + d) / 2) * dist) / Math.cos(el);
+      dist *= Math.max((b - a) / 2 / th, (d - c) / 2 / tv);
+    }
+    return [t.clone().addScaledVector(dir, dist * 1.08), t];
   }
 
   resize() {

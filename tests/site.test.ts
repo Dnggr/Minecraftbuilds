@@ -31,6 +31,9 @@ describe('search', () => {
   it('round trips through the address', () => { const q = { ...BLANK, q: 'oak & stone', style: 'gothic', sort: 'big' }; expect(readQuery(writeQuery(q).split('?')[1])).toEqual(q); });
   it('sorts', () => { const l = find({ ...BLANK, sort: 'small' }).map((m) => m.blocks); expect(l).toEqual([...l].sort((a, b) => a - b)); });
 });
+describe('catalog', () => {
+  it('has no simple buildings', () => { for (const m of CATALOG) { expect(m.blocks, m.slug).toBeGreaterThan(2500); expect(m.rooms, m.slug).toBeGreaterThanOrEqual(7); expect(m.steps, m.slug).toBeGreaterThanOrEqual(30); } });
+});
 describe('player', () => {
   const steps = [{ from: 0, to: 40 }, { from: 40, to: 41 }, { from: 41, to: 400 }], run = (p: Player, secs: number) => { for (let i = 0; i < secs * 60; i++) p.tick(1 / 60); };
   it('starts on the finished building', () => { const p = new Player(steps); expect([p.step, p.p, p.playing]).toEqual([-1, 400, false]); });

@@ -1,6 +1,7 @@
 import { generateRaw, type Build } from '../src/engine/generate';
 import { STYLES } from '../src/engine/styles';
 import { TYPES } from '../src/engine/plans';
+import { problemsOf } from '../tests/problems';
 
 /** Works out the catalog rows for some styles and prints them as JSON. Called by scripts/catalog.mjs. */
 const only = process.argv[2].split(',');
@@ -14,8 +15,8 @@ for (const s of STYLES.filter((q) => only.includes(q.id))) {
     do {
       seed = (STYLES.indexOf(s) + 1) * 100000 + ti * 1000 + v * 100 + tries;
       b = generateRaw({ style: s.id, type: t.id, v, seed }); sh = shape(b);
-    } while ((b.dropped.length || seen.some((o) => alike(o, sh!) > 0.8)) && ++tries < 12);
-    if (tries >= 12) throw new Error(`No distinct build for ${s.id} ${t.id} ${v}`);
+    } while ((problemsOf(b).length || seen.some((o) => alike(o, sh!) > 0.8)) && ++tries < 30);
+    if (tries >= 30) throw new Error(`No sound, distinct build for ${s.id} ${t.id} ${v}: ${problemsOf(b).join('; ')}`);
     seen.push(sh);
     const name = `${s.words[(ti * 3 + v * 5) % s.words.length]} ${s.nouns[t.id]}`;
     const blocks = b.materials.reduce((n, m) => n + m[1], 0);

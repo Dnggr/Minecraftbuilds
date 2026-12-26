@@ -1,31 +1,21 @@
 import { DX, DZ, opp } from './grid';
+import { boundary, cornices, curtain, dormers, oriels, plinth, rooftops } from './ornament';
+import { airOut, biggest, bounds, flushTop, hang, mainVol, out, plot, roofTop, tallest, winHit, type Fn } from './outside';
 import { Shell, k2, nice, ux, uz, type V } from './shell';
 
-/** Everything on the outside after the roof: window trim, style details, type features and the yard. */
+/** Everything on the outside after the roof: bays, window trim, dormers, style details, type features, mouldings and the grounds. */
 export function exterior(s: Shell) {
+  oriels(s);
   windowTrim(s);
+  dormers(s);
   for (const e of s.plan.extras) EXTRAS[e]?.(s);
-  const ds = s.style.details;
-  // Every variant shows a different selection, so siblings do not share all their ornaments.
-  ds.forEach((d, i) => { if (ds.length <= 3 || (i + s.variant) % ds.length < ds.length - 1) DETAILS[d](s); });
+  for (const d of s.style.details) DETAILS[d](s);
+  rooftops(s);
+  cornices(s);
+  plinth(s);
   yard(s);
+  if (s.plan.extras.includes('curtain')) curtain(s); else boundary(s);
 }
-
-const airOut = (s: Shell, x: number, y: number, z: number) => y >= 0 && !s.g.has(x, y, z) && !s.within(x, y, z);
-const inLane = (s: Shell, x: number, y: number, z: number) => y < s.raise + 4 && s.lane.has(k2(x, z));
-/** Place outside only: never inside a building, on top of something, or in front of the door. */
-function out(s: Shell, x: number, y: number, z: number, b: string, f = 0, h = 0) {
-  if (!airOut(s, x, y, z) || inLane(s, x, y, z)) return false;
-  return s.g.put(x, y, z, b, f, h);
-}
-const mainVol = (s: Shell) => s.vols[s.plan.door];
-const biggest = (s: Shell) => s.vols.reduce((a, b) => (b.w * b.d * b.S > a.w * a.d * a.S ? b : a));
-const tallest = (s: Shell) => s.vols.reduce((a, b) => (b.S > a.S ? b : a));
-const bounds = (v: V, k: number) => { const xs = [...v.mask[k]].map(ux), zs = [...v.mask[k]].map(uz); return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; };
-/** Height up to which the outer wall stays in line with the ground floor. */
-const flushTop = (s: Shell, v: V) => { const k = v.grow.findIndex((g) => g < v.grow[0]); return s.plane(k < 0 ? v.S : k); };
-const winHit = (s: Shell, x: number, y: number, z: number) => s.winAt.has(y * 65536 + k2(x, z));
-const roofTop = (s: Shell, x: number, z: number) => { for (let y = 80; y >= 0; y--) if (s.g.has(x, y, z)) return y; return -1; };
 
 function windowTrim(s: Shell) {
   const { p } = s;
@@ -36,7 +26,7 @@ function windowTrim(s: Shell) {
     shutter: `Hang ${nice(p.wood.trapdoor)} on both sides of every window and open them flat against the wall. Add ${nice(p.trim.stair)} upside down under each window as a sill.`,
     box: `Put ${nice(p.wood.trapdoor)} under each window as a flower-box front and an upside-down ${p.trim.stair.replace(/_/g, ' ')} above it.`,
     sill: `Place upside-down ${nice(p.trim.stair)} under every window as a sill, and ${nice(p.trim.slab)} above it.`,
-    arch: `Frame the top of each window with ${nice(p.trim.stair)} so it reads as an arch, and put a sill of upside-down stairs below.`,
+    arch: `Frame the top of each window with ${nice(p.trim.stair)} so it reads as an arch, and put ${nice(p.trim.slab)} in the top half of the space below it as a sill.`,
     hood: `Put a row of ${nice(p.trim.slab)} above each window to throw a shadow on the wall.`,
     grille: `Open ${nice(p.wood.trapdoor)} flat over the lower half of each window as a screen.`,
     fin: `Run a thin upright of ${nice(p.trim.wall ?? p.base.wall ?? p.wood.fence)} down both sides of each window so the glass sits deep in the wall.`,
@@ -60,11 +50,14 @@ function windowTrim(s: Shell) {
 }
 
 // ---- Style details ----------------------------------------------------
-type Fn = (s: Shell) => void;
 
 /** A chimney stands against an outside wall and always ends above the roof beside it. */
-function chimney(s: Shell, big: boolean) {
-  const v = big ? s.vols[0] : biggest(s), { p, g } = s, b = bounds(v, 0);
+function chimney(s: Shell, big: boolean): void {
+  // Wings take up the best walls, so go down the volumes by size until one has a free stretch.
+  for (const v of big ? s.vols : [...s.vols].filter((q) => !q.open && q.windows !== 'glass' && q.shape === 'rect').sort((a, b) => b.w * b.d * b.S - a.w * a.d * a.S)) if (chimneyOn(s, v, big)) return;
+}
+function chimneyOn(s: Shell, v: V, big: boolean): boolean {
+  const { p, g } = s, b = bounds(v, 0);
   const spots: [number, number, number][] = [];
   for (let z = b.z0 + 2; z <= b.z1 - 2; z++) { spots.push([b.x0 - 1, z, 1], [b.x1 + 1, z, 3]); }
   for (let x = b.x0 + 2; x <= b.x1 - 2; x++) spots.push([x, b.z0 - 1, 2]);
@@ -73,7 +66,7 @@ function chimney(s: Shell, big: boolean) {
     for (let y = 0; y <= s.plane(v.S); y++) if (s.within(x, y, z) || winHit(s, x + DX[f], y, z + DZ[f])) return false;
     return s.within(x + DX[f], s.raise + 1, z + DZ[f]);
   });
-  if (!ok.length) return;
+  if (!ok.length) return false;
   const [x, z] = ok[Math.floor(ok.length / 2)];
   let near = 0; for (let a = -2; a <= 2; a++) for (let b2 = -2; b2 <= 2; b2++) near = Math.max(near, roofTop(s, x + a, z + b2));
   const h = Math.min(top + 1, near + 2), m = big ? p.base2 : p.base.full;
@@ -81,13 +74,15 @@ function chimney(s: Shell, big: boolean) {
   for (let y = 0; y <= h; y++) g.set(x, y, z, m);
   g.set(x, h + 1, z, 'campfire');
   for (let f = 0; f < 4; f++) { out(s, x + DX[f], h + 1, z + DZ[f], p.wood.trapdoor, f, 2); if (big) { out(s, x + DX[f], 0, z + DZ[f], p.base.stair, opp(f)); } }
+  return true;
 }
 
 const DETAILS: Record<string, Fn> = {
   chimney: (s) => { if (!s.plan.extras.includes('bigchimney')) chimney(s, false); },
   doorlamps(s) {
     const { x, z, y } = s.door, lamp = s.p.lamp.includes('lantern') ? s.p.lamp : 'lantern';
-    s.begin('detail', 'Light the front door', `Put ${nice(s.p.trim.stair)} above the door as a small hood, then hang a lantern on each side of it.`);
+    s.begin('detail', 'Light the front door', `Put ${nice(s.p.trim.stair)} above the door as a small hood.`);
+    s.say((has) => (has(s.p.trim.stair) ? `Put ${nice(s.p.trim.stair)} above the door as a small hood.` : 'Light the entrance.') + (has(lamp) ? ` Set one ${nice(s.p.base.wall ?? s.p.wood.fence).replace(/s$/, '')} on the wall beside the door and hang a ${lamp.replace(/_/g, ' ')} under it.` : ''));
     for (let a = -1; a <= 1; a++) if (!s.g.has(x + a, y + 2, z + 1)) s.g.put(x + a, y + 2, z + 1, s.p.trim.stair, 0, 1);
     for (const a of [-2, 2]) if (airOut(s, x + a, y + 2, z + 1) && airOut(s, x + a, y + 1, z + 1)) { s.g.put(x + a, y + 2, z + 1, s.p.trim.slab, 0, 1); s.g.set(x + a, y + 2, z + 1, s.p.base.wall ?? s.p.wood.fence); s.g.put(x + a, y + 1, z + 1, lamp, 0, 1); }
   },
@@ -103,7 +98,8 @@ const DETAILS: Record<string, Fn> = {
   hoist(s) {
     const v = biggest(s), b = bounds(v, v.S - 1), x = Math.round(v.cx), y = s.plane(v.S) - 1;
     if (v.shape !== 'rect' || !airOut(s, x, y, b.z1 + 1)) return;
-    s.begin('detail', 'Add the hoist beam', `Push a ${s.p.post.replace(/_/g, ' ')} beam out of the front gable, hang a chain from the end and put a lantern under it.`);
+    s.begin('detail', 'Add the hoist beam', `Push a ${s.p.post.replace(/_/g, ' ')} beam out of the front gable.`);
+    s.say((has) => `Push a ${s.p.post.replace(/_/g, ' ')} beam out of the front gable${has('chain') ? `, hang an iron chain from the end${has('lantern') ? ' and put a lantern under it' : ''}` : ''}. Merchants lifted goods to the loft with these.`);
     if (out(s, x, y, b.z1 + 1, s.p.post, 2)) { out(s, x, y, b.z1 + 2, s.p.post, 2); if (out(s, x, y - 1, b.z1 + 2, 'chain')) out(s, x, y - 2, b.z1 + 2, 'lantern', 0, 1); }
   },
   pipes(s) {
@@ -126,11 +122,12 @@ const DETAILS: Record<string, Fn> = {
     for (let a = -3; a <= 3; a++) for (let q = -3; q <= 3; q++) { const d = Math.hypot(a, q); if (d <= 0.5) cells.push([a, q, 'polished_deepslate']); else if (d > 1.9 && d < 2.9) cells.push([a, q, s.p.metal]); else if ((a === 0 || q === 0) && d <= 3) cells.push([a, q, d > 2.5 ? 'gold_block' : 'chiseled_deepslate']); }
     if (cells.some(([a, q]) => y + q < 0)) return;
     s.begin('detail', 'Mount the great gear', `Build a gear seven blocks wide flat on the front wall: a ring of ${nice(s.p.metal)}, four gold teeth, and a dark hub.`);
+    s.say((has) => `Build a gear seven blocks wide flat on the front wall${has(s.p.metal) ? `: a ring of ${nice(s.p.metal)}, gold teeth and a dark hub` : ', with gold teeth and a dark hub'}. Where the building is in the way, leave that part of the gear out.`);
     for (const [a, q, m] of cells) out(s, cx + a, y + q, z, m);
   },
   smokestack(s) {
-    const v = biggest(s), b = bounds(v, 0), { p } = s, h = s.plane(v.S) + 6;
-    for (const [x, z] of [[b.x0 - 2, b.z0 + 1], [b.x1 + 2, b.z0 + 1], [b.x0 + 2, b.z0 - 2], [b.x1 - 2, b.z0 - 2]]) {
+    const { p } = s;
+    for (const v of [...s.vols].filter((q) => !q.open).sort((a, b) => b.w * b.d * b.S - a.w * a.d * a.S)) { const b = bounds(v, 0), h = s.plane(v.S) + 6; for (const [x, z] of [[b.x0 - 2, b.z0 + 1], [b.x1 + 2, b.z0 + 1], [b.x0 + 2, b.z0 - 2], [b.x1 - 2, b.z0 - 2]]) {
       let ok = true;
       for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (let y = 0; y < h; y++) if (s.within(x + a, y, z + c) || (s.g.has(x + a, y, z + c) && y < s.plane(v.S) - 1)) ok = false;
       if (!ok) continue;
@@ -138,11 +135,11 @@ const DETAILS: Record<string, Fn> = {
       for (let y = 0; y < h; y++) { const m = y % 5 === 4 || y === h - 1 ? p.trim.full : p.wall; if (y < h - 1) s.g.set(x, y, z, m); for (let f = 0; f < 4; f++) s.g.set(x + DX[f], y, z + DZ[f], m); }
       s.g.set(x, h - 1, z, 'campfire');
       return;
-    }
+    } }
   },
   tank(s) {
-    const b = bounds(biggest(s), 0), { p } = s;
-    for (const [x, z] of [[b.x1 + 3, b.z1 - 3], [b.x0 - 3, b.z1 - 3], [b.x1 + 3, b.z0 + 4]]) {
+    const { p } = s;
+    for (const [x, z] of s.vols.flatMap((v) => { const b = bounds(v, 0); return [[b.x1 + 3, b.z1 - 3], [b.x0 - 3, b.z1 - 3], [b.x1 + 3, b.z0 + 4], [b.x0 - 3, b.z0 + 4]]; })) {
       const cs: [number, number][] = []; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) cs.push([x + a, z + c]);
       if (cs.some(([a, c]) => [0, 1, 2, 3, 4, 5].some((y) => !airOut(s, a, y, c)) || s.lane.has(k2(a, c)))) continue;
       s.begin('detail', 'Set up the pressure tank', `Stand a 3 by 3 tank of ${nice(p.trim.full)} on four legs, cap it with slabs and put a lightning rod on top as the valve.`);
@@ -162,7 +159,7 @@ const DETAILS: Record<string, Fn> = {
     for (const z of [b.z0 + 1]) for (let y = 1; y <= top; y++) if (!winHit(s, b.x1, y, z)) out(s, b.x1 + 1, y, z, (y - s.raise) % s.H === 0 ? 'sea_lantern' : c1);
   },
   acunits(s) {
-    s.begin('detail', 'Bolt on the air units', 'Hang dispensers on the side walls as air conditioners, with a trapdoor on top of each and a chain running up from it.');
+    s.begin('detail', 'Bolt on the air units', 'Hang dispensers on the side walls as air conditioners, with iron bars on top of each as the grille.');
     let n = 0;
     for (const v of s.vols) for (let k = 0; k < v.S; k++) for (const { f, cells } of s.runs(v, k)) {
       if (f === 2 || n >= 9) continue;
@@ -182,10 +179,11 @@ const DETAILS: Record<string, Fn> = {
     const v = tallest(s), k = Math.min(1, v.S - 1), b = bounds(v, k), y0 = s.plane(k) + 1, z = b.z1 + 1, x0 = Math.round(v.cx) - 2;
     const pic = s.variant === 0 ? ['.aaa.', 'a.w.a', 'aawaa', 'a.w.a', '.aaa.'] : s.variant === 1 ? ['w...w', '.waw.', '..a..', '.waw.', 'w...w'] : ['aawaa', '..w..', 'wwwww', '..w..', 'aawaa'];
     s.begin('detail', 'Light up the sign', `Build the 5 by 5 sign on the front wall from ${s.p.accent.replace(/_/g, ' ')} concrete and sea lanterns on black concrete. Copy it row by row from the grid.`);
+    s.say((has) => `Build the 5 by 5 sign on the front wall from ${[`${s.p.accent}_concrete`, 'sea_lantern', 'black_concrete'].filter(has).map(nice).join(', ')}. Copy it row by row from the grid.`);
     pic.forEach((r, i) => [...r].forEach((ch, a) => out(s, x0 + a, y0 + 4 - i, z, ch === 'a' ? `${s.p.accent}_concrete` : ch === 'w' ? 'sea_lantern' : 'black_concrete')));
   },
   cables(s) {
-    s.begin('detail', 'Drop the cables', 'Hang chains of different lengths from the roof edge down the side walls.');
+    s.begin('detail', 'Drop the cables', 'Hang iron chains of different lengths from the roof edge down the side walls.');
     for (const v of s.vols) { const b = bounds(v, v.S - 1), top = s.plane(v.S); for (let i = 1; i < v.d; i += 3) { const z = b.z0 + i, len = 2 + ((i * 7) % 5); for (const x of [b.x0 - 1, b.x1 + 1]) { if (!s.g.has(x === b.x0 - 1 ? b.x0 : b.x1, top, z)) continue; for (let y = top; y > top - len; y--) if (!out(s, x, y, z, 'chain')) break; } } }
   },
   canopy(s) {
@@ -247,7 +245,8 @@ const DETAILS: Record<string, Fn> = {
   },
   finial(s) {
     s.begin('detail', 'Top the roofs', `Finish the highest point of each roof with ${nice(s.p.metal)} and a lightning rod.`);
-    for (const v of s.vols) { const x = Math.round(v.cx), z = Math.round(v.cz); if (v.roof === 'flat' || v.roof === 'terrace' || v.roof === 'crenel') continue; let y = roofTop(s, x, z); const c = s.g.get(x, y, z)!; if (c.b.endsWith('slab') || !s.g.solid(x, y, z)) s.g.set(x, y, z, s.p.metal); else { out(s, x, ++y, z, s.p.metal); } out(s, x, y + 1, z, 'lightning_rod'); }
+    s.say((has) => (has(s.p.metal) ? `Finish the highest point of each roof with ${nice(s.p.metal)} and a lightning rod.` : 'Stand a lightning rod on the highest point of each roof.'));
+    for (const v of s.vols) { const x = Math.round(v.cx), z = Math.round(v.cz); if (['flat', 'terrace', 'crenel'].includes(s.roofKind(v))) continue; let y = roofTop(s, x, z); const c = s.g.get(x, y, z)!; if (c.b.endsWith('slab') || !s.g.solid(x, y, z)) s.g.swap(x, y, z, s.p.metal); else { out(s, x, ++y, z, s.p.metal); } out(s, x, y + 1, z, 'lightning_rod'); }
   },
   buttress(s) {
     const { p } = s;
@@ -261,7 +260,7 @@ const DETAILS: Record<string, Fn> = {
     const { p } = s, w = p.base.wall!;
     s.begin('detail', 'Set the pinnacles', `Put a small spire on each roof corner: one ${p.base2.replace(/_/g, ' ')} block, two ${nice(w)} and a lightning rod.`);
     s.say((has) => `Put a small spire on each roof corner: ${has(p.base2) ? `one ${p.base2.replace(/_/g, ' ')} block, ` : ''}two ${nice(w)} and a lightning rod.`);
-    for (const v of s.vols) { if (v.shape !== 'rect') continue; const b = bounds(v, v.S - 1); for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) { const y = roofTop(s, x, z); if (y < s.plane(v.S) || y > s.plane(v.S) + 4) continue; const c = s.g.get(x, y, z)!; if (c.b.endsWith('stairs') || c.b.endsWith('slab')) s.g.set(x, y, z, p.base2); out(s, x, y + 1, z, w); out(s, x, y + 2, z, w); out(s, x, y + 3, z, 'lightning_rod'); } }
+    for (const v of s.vols) { if (v.shape !== 'rect') continue; const b = bounds(v, v.S - 1); for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) { const y = roofTop(s, x, z); if (y < s.plane(v.S) || y > s.plane(v.S) + 4) continue; const c = s.g.get(x, y, z)!; if (c.b.endsWith('stairs') || c.b.endsWith('slab')) s.g.swap(x, y, z, p.base2); out(s, x, y + 1, z, w); out(s, x, y + 2, z, w); out(s, x, y + 3, z, 'lightning_rod'); } }
   },
   rosewindow(s) {
     const v = tallest(s), k = v.S - 1, b = bounds(v, k), cx = Math.round(v.cx), y = s.plane(k) + 3;
@@ -275,7 +274,7 @@ const DETAILS: Record<string, Fn> = {
     for (const v of s.vols) { const b = bounds(v, v.S - 1); let n = 0; for (const [x, z] of [[b.x0, b.z1], [b.x1, b.z0], [b.x0, b.z0], [b.x1, b.z1]]) { const y = roofTop(s, x, z); if (y < s.plane(v.S) - 1 || n >= 2) continue; n++; s.g.set(x, y, z, 'amethyst_block'); out(s, x, y + 1, z, 'amethyst_block'); if (n === 1) out(s, x, y + 2, z, 'amethyst_block'); out(s, x, y + (n === 1 ? 3 : 2), z, 'amethyst_cluster'); } }
   },
   vines(s) {
-    s.begin('detail', 'Let the vines grow', `Hang leaves under the eaves and let vines run down from them. Vary the lengths.`);
+    s.begin('detail', 'Let the vines grow', 'Let vines run down the side and back walls from the first floor line. Vary the lengths so it looks grown.');
     let n = 0;
     for (const v of s.vols) for (const { f, cells } of s.runs(v, 0)) cells.forEach((c, i) => {
       if (f === 2 || i % 3 !== 1 || n > 40) return;
@@ -285,8 +284,9 @@ const DETAILS: Record<string, Fn> = {
   },
   dragonheads(s) {
     const { p } = s;
-    s.begin('detail', 'Carve the gable heads', `At each end of the ridge, step ${nice(p.trim.stair)} up and outward for the dragon neck and finish with a fence post tongue.`);
-    for (const v of s.vols) { if (!['gable', 'steep', 'low'].includes(v.roof)) continue; const b = bounds(v, v.S - 1); for (const e of [0, 1]) {
+    s.begin('detail', 'Carve the gable heads', `At each end of the ridge, step ${nice(p.trim.stair)} up and outward for the dragon neck and finish with one ${p.trim.slab.replace(/_/g, ' ')} as the tongue.`);
+    s.say((has) => `At each end of the ridge, step ${nice(p.trim.stair)} up and outward for the dragon neck${has(p.trim.slab) ? ` and finish with one ${p.trim.slab.replace(/_/g, ' ')} as the tongue` : ''}.`);
+    for (const v of s.vols) { if (!['gable', 'steep', 'low'].includes(s.roofKind(v))) continue; const b = bounds(v, v.S - 1); for (const e of [0, 1]) {
       const f = v.axis === 1 ? (e ? 1 : 3) : e ? 2 : 0, x = v.axis === 1 ? (e ? b.x1 + 1 : b.x0 - 1) : Math.round(v.cx), z = v.axis === 1 ? Math.round(v.cz) : e ? b.z1 + 1 : b.z0 - 1;
       const y = roofTop(s, x, z); if (y < s.plane(v.S)) continue;
       s.g.swap(x, y, z, p.trim.full); out(s, x, y + 1, z, p.trim.stair, f); out(s, x + DX[f], y + 1, z + DZ[f], p.trim.full); out(s, x + DX[f], y + 2, z + DZ[f], p.trim.stair, opp(f)); out(s, x + 2 * DX[f], y + 1, z + 2 * DZ[f], p.trim.slab);
@@ -355,11 +355,11 @@ const EXTRAS: Record<string, Fn> = {
     const { x, z } = s.door, { p } = s, y = s.raise + 4, w = 3;
     const cols: [number, number][] = []; for (let a = -w; a <= w; a++) for (let d = 1; d <= 3; d++) cols.push([x + a, z + d]);
     if (cols.some(([a, c]) => s.within(a, y, c) || s.within(a, 1, c))) return;
-    s.begin('detail', 'Build the front porch', `Stand four posts of ${nice(p.post)} three blocks out from the front wall and roof the porch with ${nice(p.roof.slab)}, edged in ${nice(p.trim.slab)}.`);
+    s.begin('detail', 'Build the front porch', `Stand two posts of ${nice(p.post)} three blocks out from the front wall and roof the porch with ${nice(p.roof.slab)}, edged in ${nice(p.trim.slab)}.`);
     for (const a of [-w, w]) for (const d of [3]) for (let q = 0; q < y; q++) s.g.put(x + a, q, z + d, q <= s.raise ? p.base.full : p.post);
     for (const [a, c] of cols) s.g.put(a, y, c, Math.abs(a - x) === w || c === z + 3 ? p.trim.slab : p.roof.slab, 0, 0);
     for (const a of [-w, w]) s.g.set(x + a, y, z + 3, p.trim.full);
-    s.g.put(x, y - 1, z + 2, 'lantern', 0, 1);
+    hang(s, x, y - 1, z + 2);
   },
   awning(s) {
     const v = mainVol(s), b = bounds(v, 0), y = s.raise + 4, a = `${s.p.accent}_wool`;
@@ -368,7 +368,8 @@ const EXTRAS: Record<string, Fn> = {
   },
   signboard(s) {
     const v = mainVol(s), b = bounds(v, 0), sg = ['oak', 'spruce', 'dark_oak', 'birch', 'warped', 'cherry', 'jungle', 'acacia', 'crimson', 'mangrove'].find((w) => s.p.wood.planks.startsWith(w)) ?? 'oak';
-    s.begin('detail', 'Put up the sign', 'Hang a sign on each side of the entrance and write the name of the place on it.');
+    s.begin('detail', 'Put up the sign', 'Set the display by the entrance.');
+    s.say((has) => `${has(`${sg}_wall_sign`) ? 'Hang a sign beside the entrance and write the name of the place on it. ' : ''}${[has('barrel') && 'a barrel', has('pumpkin') && 'a pumpkin'].filter(Boolean).join(' and ').replace(/^a/, 'Set a')}${has('barrel') || has('pumpkin') ? ' in front of the window as a display.' : ''}`);
     for (const a of [-2, 2]) { const x = s.door.x + a, y = s.door.y + 1; if (s.g.solid(x, y, b.z1) && airOut(s, x, y, b.z1 + 1)) out(s, x, y, b.z1 + 1, `${sg}_wall_sign`, 2); }
     // A barrel display by the door.
     for (const [x, m] of [[s.door.x + 3, 'barrel'], [s.door.x - 3, 'pumpkin']] as const) out(s, x, 0, b.z1 + 2, m);
@@ -377,7 +378,7 @@ const EXTRAS: Record<string, Fn> = {
   bell(s) {
     const v = tallest(s), k = v.S - 1, x = Math.round(v.cx), z = Math.round(v.cz), y = s.plane(k) + s.H - 1;
     const a = s.g.get(x, y + 1, z);
-    s.begin('detail', 'Mark the holy place', `Set ${nice(s.p.metal)} above the entrance, with one lantern on each side.`);
+    s.begin('detail', 'Mark the holy place', `Set ${nice(s.p.metal)} above the entrance, where everyone who walks in passes under it.`);
     const f = bounds(mainVol(s), 0), yy = s.door.y + 3;
     if (!winHit(s, s.door.x, yy, f.z1)) { if (airOut(s, s.door.x, yy, f.z1 + 1)) s.g.put(s.door.x, yy, f.z1 + 1, s.p.metal); }
     if (a) void a;
@@ -435,7 +436,7 @@ const EXTRAS: Record<string, Fn> = {
     for (const x0 of [b.x0 - 6, b.x1]) {
       const cs: [number, number][] = []; for (let a = 0; a < w; a++) for (let c = 0; c < 6; c++) cs.push([x0 + a, z0 + c]);
       if (cs.some(([x, z]) => fp.has(k2(x, z)) || s.lane.has(k2(x, z)) || s.g.has(x, 0, z))) continue;
-      s.begin('detail', 'Plant the field', `Dig out a ${w} by 6 patch, till it, and run one row of water through the middle. Plant wheat, carrots and beetroots, and fence it.`, 'One water block keeps farmland wet for four blocks in every direction.');
+      s.begin('detail', 'Plant the field', `Dig out a ${w} by 6 patch, fill it with dirt and till it with a hoe, and run one row of water through the middle. Plant wheat, carrots and beetroots, and fence it.`, 'One water block keeps farmland wet for four blocks in every direction.');
       for (const [x, z] of cs) { const e = x === x0 || x === x0 + w - 1 || z === z0 || z === z0 + 5; if (e) { s.g.put(x, 0, z, s.p.wood.fence); continue; } if (x === x0 + 3) { s.g.set(x, -1, z, 'water'); continue; } s.g.set(x, -1, z, 'farmland'); s.g.put(x, 0, z, z % 3 === 0 ? 'carrots' : z % 3 === 1 ? 'wheat' : 'beetroots'); }
       return;
     }
@@ -450,77 +451,123 @@ const EXTRAS: Record<string, Fn> = {
 // ---- Yard ---------------------------------------------------------------
 function yard(s: Shell) {
   const { p, r } = s, names = s.style.yard;
-  const fp = s.footprint(2);
-  const xs = [...fp].map(ux), zs = [...fp].map(uz), X0 = Math.min(...xs), X1 = Math.max(...xs), Z1 = Math.max(...zs), Z0 = Math.min(...zs);
+  const fp = s.footprint(2), lot = plot(s), big = s.plan.extras.includes('curtain') ? 3 : 0;
+  // Everything keeps two blocks clear of the wall around the plot, and off the path that leads to its gate.
+  const X0 = lot.x0 + 2 + big, X1 = lot.x1 - 2 - big, Z0 = lot.z0 + 2 + big, Z1 = lot.z1 - 2 - big;
+  for (let z = s.door.z + 1; z <= lot.z1 + 1; z++) for (let a = -1; a <= 1; a++) s.lane.add(k2(s.door.x + a, z));
   const dirt = s.style.ground;
   const soil = ['grass_block', 'podzol', 'coarse_dirt'].includes(dirt) ? dirt : 'grass_block';
   const taken = new Set<number>();
   const free = (x: number, z: number, h = 1) => { if (fp.has(k2(x, z)) || s.lane.has(k2(x, z)) || taken.has(k2(x, z))) return false; for (let y = 0; y < h; y++) if (s.g.has(x, y, z)) return false; return !s.g.has(x, -1, z); };
   const spot = (w: number, d: number, h: number, front: boolean): [number, number] | null => {
     const c: [number, number][] = [];
-    for (let x = X0 - 3; x <= X1 + 3 - w + 1; x++) for (let z = Z0 - 1; z <= Z1 + 5 - d + 1; z++) if (!front || z > Z1 - 6) c.push([x, z]);
+    for (let x = X0; x <= X1 - w + 1; x++) for (let z = Z0; z <= Z1 - d + 1; z++) if (!front || z + d > Z1 - 12) c.push([x, z]);
     for (const [x, z] of r.shuffle(c)) { let ok = true; for (let a = 0; a < w && ok; a++) for (let b = 0; b < d && ok; b++) if (!free(x + a, z + b, h)) ok = false; if (ok) { for (let a = -1; a <= w; a++) for (let b = -1; b <= d; b++) taken.add(k2(x + a, z + b)); return [x, z]; } }
     return null;
   };
   const plant = (x: number, z: number, b: string) => { s.g.set(x, -1, z, soil); s.g.put(x, 0, z, b); };
-  const pick = names.filter((n, i) => n === 'path' || (i + s.variant) % 2 === 0 || names.length <= 4).slice(0, 5);
+  // The large pieces go first, while there is still room for them.
+  const pick = [...new Set(['path', 'gazebo', 'parterre', ...names, 'lampposts', 'benches'])].filter((n) => n !== 'lampposts' || !names.includes('neonposts'));
   const F: Record<string, () => void> = {
     path() {
       const m = s.style.modern ? 'smooth_stone_slab' : 'dirt_path';
       const mm = m === 'dirt_path' ? 'dirt_path' : p.base.full;
       const { x, z } = s.door;
-      s.begin('detail', 'Lay the path', mm === 'dirt_path' ? 'Lead a path three blocks wide to the door. Use a shovel on grass to make dirt path, and swap in some gravel and cobblestone.' : `Swap the ground in front of the door for ${nice(mm)} to make a path three blocks wide.`);
-      for (let d = s.raise + 2; d <= s.raise + 7; d++) for (let a = -1; a <= 1; a++) { const h = (x + a * 7 + d * 13 + 97) % 5; s.g.set(x + a, -1, z + d, mm === 'dirt_path' ? (h === 0 ? 'gravel' : h === 1 ? 'cobblestone' : mm) : h === 0 ? p.base2 : mm); }
+      const how = dirt === 'grass_block' || dirt === 'coarse_dirt' ? 'Use a shovel on the ground to turn it into path, and lay dirt first wherever something else is in the way.' : 'Dig the strip out one block deep, lay dirt in it, then use a shovel on the dirt to turn it into path.';
+      s.begin('detail', 'Lay the path', mm === 'dirt_path' ? `Lead a path three blocks wide from the door to the edge of the plot. ${how} Swap in some gravel and cobblestone.` : `Swap the ground in front of the door for ${nice(mm)} to make a path three blocks wide, all the way to the edge of the plot.`);
+      for (let q = z + s.raise + 2, d = s.raise + 2; q <= lot.z1 + 1; q++, d++) for (let a = -1; a <= 1; a++) { const h = (x + a * 7 + d * 13 + 97) % 5; s.g.set(x + a, -1, q, mm === 'dirt_path' ? (h === 0 ? 'gravel' : h === 1 ? 'cobblestone' : mm) : h === 0 ? p.base2 : mm); }
     },
-    tree() { tree(p.wood.log === 'warped_stem' || p.wood.log === 'crimson_stem' ? 'oak_log' : p.wood.log, p.wood.log.includes('stem') ? 'oak_leaves' : p.wood.leaves, 5, 2, 'Plant a tree', 'Grow a tree from a sapling with bone meal, or build this one by hand to control its shape.'); },
-    cherry() { tree('cherry_log', 'cherry_leaves', 5, 3, 'Plant the cherry tree', 'Build the cherry tree by hand: trunk first, then the wide flat crown one layer at a time.'); },
+    tree() { tree(p.wood.log === 'warped_stem' || p.wood.log === 'crimson_stem' ? 'oak_log' : p.wood.log, p.wood.log.includes('stem') ? 'oak_leaves' : p.wood.leaves, 5, 2, 'Plant the trees', 'Grow each tree from a sapling with bone meal, or build it by hand to control its shape.'); },
+    cherry() { tree('cherry_log', 'cherry_leaves', 5, 3, 'Plant the cherry trees', 'Build each cherry tree by hand: trunk first, then the wide flat crown one layer at a time.'); },
     spruce() { conifer(); },
     deadtree() { const q = spot(3, 3, 7, true); if (!q) return; const [x, z] = [q[0] + 1, q[1] + 1]; s.begin('detail', 'Raise the dead tree', 'Stack a bare dark oak trunk and give it three crooked branches. No leaves.'); for (let y = 0; y < 6; y++) s.g.put(x, y, z, 'dark_oak_log'); s.g.put(x + 1, 3, z, 'dark_oak_log', 1); s.g.put(x + 1, 4, z, 'dark_oak_fence'); s.g.put(x - 1, 5, z, 'dark_oak_log', 1); s.g.put(x - 1, 6, z, 'dark_oak_fence'); s.g.put(x, 4, z + 1, 'dark_oak_log', 2); },
     palm() {
-      const q = spot(5, 5, 9, true); if (!q) return; const [x, z] = [q[0] + 2, q[1] + 2];
-      s.begin('detail', 'Plant the palm', 'Stack a jungle log trunk seven blocks tall, then build the crown as a cross of leaves that droops one block at the tips.');
+      for (let i = 0; i < 3; i++) {
+      const q = spot(5, 5, 9, i < 2); if (!q) return; const [x, z] = [q[0] + 2, q[1] + 2];
+      if (!i) s.begin('detail', 'Plant the palms', 'Stack a jungle log trunk seven blocks tall, then build the crown as a cross of leaves that droops one block at the tips.');
       for (let y = 0; y < 7; y++) s.g.put(x, y, z, 'jungle_log'); s.g.put(x, 7, z, 'jungle_leaves');
       for (let f = 0; f < 4; f++) { s.g.put(x + DX[f], 7, z + DZ[f], 'jungle_leaves'); s.g.put(x + 2 * DX[f], 7, z + 2 * DZ[f], 'jungle_leaves'); s.g.put(x + 2 * DX[f], 6, z + 2 * DZ[f], 'jungle_leaves'); }
       for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) s.g.put(x + a, 7, z + b, 'jungle_leaves');
+      }
     },
     barrels() { const q = spot(3, 2, 2, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Stack barrels outside', 'Stack four barrels with a lantern on top. A small mess makes a place look lived in.'); for (const [a, b, y] of [[0, 0, 0], [1, 0, 0], [2, 0, 0], [1, 0, 1]]) s.g.put(x + a, y, z + b, 'barrel'); s.g.put(x, 1, z, 'lantern'); },
     crates() { const q = spot(3, 3, 2, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Stack the crates', 'Stack crates from barrels, a chest and a stripped log, and leave the top uneven.'); s.g.put(x, 0, z, 'barrel'); s.g.put(x + 1, 0, z, p.wood.stripped, 1); s.g.put(x, 1, z, 'chest', 2); s.g.put(x, 0, z + 1, 'chest', 1); s.g.put(x + 2, 0, z, 'barrel'); },
-    flowers() { let n = 0; s.begin('detail', 'Plant the flowers', `Scatter ${nice(p.flower)}, ferns and short grass near the walls. Three kinds look better than ten.`); s.say((has) => `Scatter ${[p.flower, 'fern', 'short_grass'].filter(has).map(nice).join(', ')} near the walls. A few kinds look better than ten.`); for (let i = 0; i < 90 && n < 18; i++) { const x = r.int(X0, X1), z = r.int(Z0, Z1 + 3); if (!free(x, z)) continue; plant(x, z, n % 3 === 0 ? 'fern' : n % 3 === 1 ? p.flower : 'short_grass'); n++; } },
-    fence() { const z = Z1 + 3; s.begin('detail', 'Fence the front yard', `Run ${nice(p.wood.fence)} along the front, with a lantern on every fourth post. Leave the path open.`); for (let x = X0; x <= X1; x++) { if (!free(x, z, 2)) continue; s.g.put(x, 0, z, p.wood.fence); if ((x - X0) % 4 === 0) s.g.put(x, 1, z, 'lantern'); taken.add(k2(x, z)); } },
+    flowers() { let n = 0; s.begin('detail', 'Plant the flowers', `Scatter ${nice(p.flower)}, ferns and short grass near the walls. Three kinds look better than ten.`); s.say((has) => `Scatter ${[p.flower, 'fern', 'short_grass'].filter(has).map(nice).join(', ')} near the walls. A few kinds look better than ten.`); for (let i = 0; i < 260 && n < 44; i++) { const x = r.int(X0, X1), z = r.int(Z0, Z1); if (!free(x, z)) continue; plant(x, z, n % 3 === 0 ? 'fern' : n % 3 === 1 ? p.flower : 'short_grass'); n++; } },
+gazebo() {
+      const q = spot(7, 7, 7, false); if (!q) return; const [x, z] = [q[0] + 3, q[1] + 3], md = !!s.style.modern;
+      s.begin('detail', md ? 'Build the garden pavilion' : 'Build the gazebo', `On a floor of ${nice(p.base.full)} five blocks wide, stand four posts of ${nice(p.post)} three blocks high. ${md ? `Lay a flat roof of ${nice(p.trim.full)} over them, seven blocks wide, with a rim of ${nice(p.trim.slab)}` : `Roof it with shrinking rings of ${nice(p.roof.stair)} and cap the top with ${nice(p.roof.full)}`}. Set ${nice(p.wood.stair)} inside as seats and hang a lantern from the middle.`);
+      for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) s.g.set(x + a, -1, z + c, p.base.full);
+      for (const a of [-2, 2]) for (const c of [-2, 2]) for (let y = 0; y < 3; y++) s.g.put(x + a, y, z + c, p.post);
+      for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) {
+        const m = Math.max(Math.abs(a), Math.abs(c)), f = Math.abs(a) > Math.abs(c) ? (a > 0 ? 3 : 1) : c > 0 ? 0 : 2;
+        if (md) s.g.put(x + a, 3, z + c, m === 3 ? p.trim.slab : p.trim.full);
+        else if (m > 0) { s.g.put(x + a, 6 - m, z + c, p.roof.stair, f); if (m < 3) s.g.put(x + a, 5 - m, z + c, p.roof.full); }
+      }
+      if (!md) { s.g.put(x, 5, z, p.roof.full); s.g.put(x, 6, z, p.roof.slab); }
+      for (const a of [-1, 0, 1]) s.g.put(x + a, 0, z - 2, p.wood.stair, 0);
+      s.g.put(x - 2, 0, z, p.wood.stair, 3); s.g.put(x + 2, 0, z, p.wood.stair, 1);
+      if (md) s.g.put(x, 2, z, 'lantern', 0, 1); else { s.g.put(x, 4, z, p.roof.full); s.g.put(x, 3, z, 'lantern', 0, 1); }
+    },
+    parterre() {
+      const q = spot(9, 7, 3, false) ?? spot(7, 7, 3, false); if (!q) return; const [x, z] = q, w = fits(q, 9, 7) ? 9 : 7, cx = w >> 1, bush = p.wood.leaves;
+      s.begin('detail', 'Lay out the formal garden', `Mark a bed ${w} blocks wide and 7 deep. Line its edge with ${nice(bush)}, leave a cross of gravel paths through the middle, fill the four corners with ${nice(p.flower)} and ferns, and stand ${nice(p.metal)} on ${nice(p.base.full)} where the paths meet.`, 'Lay the gravel cross first. It divides the bed into four equal parts.');
+      for (let a = 0; a < w; a++) for (let c = 0; c < 7; c++) {
+        const e = a === 0 || a === w - 1 || c === 0 || c === 6;
+        if (a === cx && c === 3) { s.g.put(x + a, 0, z + c, p.base.full); s.g.put(x + a, 1, z + c, p.metal); continue; }
+        if (a === cx || c === 3) { s.g.set(x + a, -1, z + c, 'gravel'); continue; }
+        if (e) { s.g.put(x + a, 0, z + c, bush); if ((a === 0 || a === w - 1) && (c === 0 || c === 6)) s.g.put(x + a, 1, z + c, bush); } else plant(x + a, z + c, (a + c) % 2 ? p.flower : 'fern');
+      }
+    },
+    benches() {
+      const wood = p.wood; let n = 0;
+      for (let i = 0; i < 3; i++) { const q = spot(5, 2, 3, i < 2); if (!q) break; const [x, z] = q; if (!n++) s.begin('detail', 'Set out the benches', `Place three ${nice(wood.stair)} in a row as a bench, close each end with an open ${wood.trapdoor.replace(/_/g, ' ')}, and stand a lantern on a ${nice(p.base.full)} pillar beside it.`); for (let a = 1; a <= 3; a++) s.g.put(x + a, 0, z, wood.stair, 0); s.g.put(x, 0, z, wood.trapdoor, 3, 2); s.g.put(x + 4, 0, z, p.base.full); s.g.put(x + 4, 1, z, 'lantern'); }
+    },
     well() { const q = spot(3, 3, 5, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Dig the well', `Dig a one-block hole for water, ring it with ${nice(p.base.full)}, and hold a small slab roof over it with four fence posts.`); s.g.set(x + 1, -1, z + 1, 'water'); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { if (a !== 1 || b !== 1) s.g.put(x + a, 0, z + b, p.base.full); if (a !== 1 && b !== 1) { s.g.put(x + a, 1, z + b, p.wood.fence); s.g.put(x + a, 2, z + b, p.wood.fence); } s.g.put(x + a, 3, z + b, p.roof.slab); } s.g.put(x + 1, 2, z + 1, 'lantern', 0, 1); },
-    lampposts() { s.begin('detail', 'Set the lamp posts', 'Stand a post on each side of the path, four high, with a lantern hanging from a short arm.'); const { x, z } = s.door; for (const a of [-3, 3]) { const Z = z + s.raise + 5; if (!free(x + a, Z, 5)) continue; const w = p.base.wall ?? p.wood.fence; for (let y = 0; y < 4; y++) s.g.put(x + a, y, Z, w); const i = a > 0 ? -1 : 1; s.g.put(x + a + i, 3, Z, p.wood.fence); s.g.put(x + a + i, 2, Z, p.lamp.includes('lantern') ? p.lamp : 'lantern', 0, 1); } },
+    lampposts() {
+      const { x, z } = s.door, w = p.base.wall ?? p.wood.fence, lamp = p.lamp.includes('lantern') ? p.lamp : 'lantern'; let n = 0;
+      for (let Z = z + s.raise + 5; Z < lot.z1 - 1; Z += 5) for (const a of [-3, 3]) {
+        if (!free(x + a, Z, 5)) continue;
+        if (!n++) s.begin('detail', 'Set the lamp posts', `Stand posts of ${nice(w)} four blocks high along both sides of the path, five blocks apart. Give each a short arm of ${nice(p.wood.fence)} and hang a ${lamp.replace(/_/g, ' ')} from it.`);
+        for (let y = 0; y < 4; y++) s.g.put(x + a, y, Z, w);
+        const i = a > 0 ? -1 : 1; s.g.put(x + a + i, 3, Z, p.wood.fence); s.g.put(x + a + i, 2, Z, lamp, 0, 1); taken.add(k2(x + a, Z));
+      }
+    },
     neonposts() { s.begin('detail', 'Set the light posts', `Stand three-high posts of ${s.p.accent.replace(/_/g, ' ')} glass on sea lanterns along the path.`); const { x, z } = s.door; for (const a of [-2, 2]) for (const d of [2, 5]) { const X = x + a, Z = z + s.raise + d + 1; if (!free(X, Z, 3)) continue; s.g.put(X, 0, Z, 'sea_lantern'); s.g.put(X, 1, Z, `${p.accent}_stained_glass`); s.g.put(X, 2, Z, `${p.accent}_stained_glass`); } },
     planters() { for (let i = 0; i < 2; i++) { const q = spot(5, 2, 3, true); if (!q) return; const [x, z] = q; if (i === 0) s.begin('detail', 'Build the planters', `Close both ends of a raised bed with ${nice(p.base.full)}, fill them with grass blocks and plant ${nice(p.flower)} and small bushes.`); for (let a = 0; a < 5; a++) for (let b = 0; b < 2; b++) { if (a === 0 || a === 4) { s.g.put(x + a, 0, z + b, p.base.full); continue; } s.g.put(x + a, 0, z + b, 'grass_block'); s.g.put(x + a, 1, z + b, (a + b) % 2 ? p.flower : 'oak_leaves'); } } },
-    hedge() { s.begin('detail', 'Grow the hedge', 'Line both sides of the front with leaves, one block high, two blocks high at the ends.'); const z = Z1 + 3; for (let x = X0; x <= X1; x++) { if (!free(x, z, 2)) continue; s.g.put(x, 0, z, 'oak_leaves'); if (x === X0 || x === X1) s.g.put(x, 1, z, 'oak_leaves'); taken.add(k2(x, z)); } },
-    pool() { const q = spot(8, 5, 2, true) ?? spot(5, 5, 2, true); if (!q) return; const w = 5 + (spotW(q) ? 3 : 0); const [x, z] = q; s.begin('detail', 'Dig the pool', `Dig a pool one block deep, edge it with ${nice(p.base.full)}, fill it with water and set two loungers beside it.`, 'Place water in two opposite corners first and the rest fills without currents.'); for (let a = 0; a < w; a++) for (let b = 0; b < 5; b++) { const e = a === 0 || a === w - 1 || b === 0 || b === 4; s.g.set(x + a, -1, z + b, e ? p.base.full : 'water'); } s.g.put(x + 1, 0, z, 'white_carpet'); s.g.put(x + 3, 0, z, 'white_carpet'); },
-    pond() { const q = spot(6, 5, 2, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Dig the pond', 'Dig a rounded pond one block deep, line the edge with mossy cobblestone and put a lantern beside it.'); for (let a = 0; a < 6; a++) for (let b = 0; b < 5; b++) { const d = Math.hypot((a - 2.5) / 3, (b - 2) / 2.5); if (d > 1.05) continue; const e = Math.max(Math.hypot((a - 1.5) / 3, (b - 2) / 2.5), Math.hypot((a - 3.5) / 3, (b - 2) / 2.5), Math.hypot((a - 2.5) / 3, (b - 1) / 2.5), Math.hypot((a - 2.5) / 3, (b - 3) / 2.5)) > 1.05; s.g.set(x + a, -1, z + b, e ? 'mossy_cobblestone' : 'water'); } s.g.put(x + 1, 0, z + 1, 'mossy_cobblestone_slab'); },
+    pool() { const q = spot(8, 5, 2, true) ?? spot(5, 5, 2, true); if (!q) return; const w = 5 + (fits(q, 8, 5) ? 3 : 0); const [x, z] = q; s.begin('detail', 'Dig the pool', `Dig a pool one block deep, edge it with ${nice(p.base.full)}, fill it with water and set two loungers beside it.`, 'Place water in two opposite corners first and the rest fills without currents.'); for (let a = 0; a < w; a++) for (let b = 0; b < 5; b++) { const e = a === 0 || a === w - 1 || b === 0 || b === 4; s.g.set(x + a, -1, z + b, e ? p.base.full : 'water'); } s.g.put(x + 1, 0, z, 'white_carpet'); s.g.put(x + 3, 0, z, 'white_carpet'); },
+    pond() { const q = spot(6, 5, 2, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Dig the pond', 'Dig a rounded pond one block deep, line the edge with mossy cobblestone, set one mossy cobblestone slab on the rim and stand a lantern beside it.'); for (let a = 0; a < 6; a++) for (let b = 0; b < 5; b++) { const d = Math.hypot((a - 2.5) / 3, (b - 2) / 2.5); if (d > 1.05) continue; const e = Math.max(Math.hypot((a - 1.5) / 3, (b - 2) / 2.5), Math.hypot((a - 3.5) / 3, (b - 2) / 2.5), Math.hypot((a - 2.5) / 3, (b - 1) / 2.5), Math.hypot((a - 2.5) / 3, (b - 3) / 2.5)) > 1.05; s.g.set(x + a, -1, z + b, e ? 'mossy_cobblestone' : 'water'); } s.g.put(x + 1, 0, z + 1, 'mossy_cobblestone_slab'); s.g.put(x, 0, z, 'lantern'); },
     stonelantern() { s.begin('detail', 'Set the stone lanterns', 'On each side of the steps, stack a cobblestone wall, a chiseled stone brick and a lantern.'); const { x, z } = s.door; for (const a of [-3, 3]) { const Z = z + s.raise + 5, X = x + a; if (!free(X, Z, 4)) continue; s.g.put(X, 0, Z, 'cobblestone_wall'); s.g.put(X, 1, Z, 'chiseled_stone_bricks'); s.g.put(X, 2, Z, 'lantern'); taken.add(k2(X, Z)); } },
     torii() { const { x, z } = s.door, Z = z + s.raise + 7; if (![-3, 3].every((a) => free(x + a, Z, 5))) return; const w = 'mangrove'; s.begin('detail', 'Raise the gate', 'Stand two red posts at the end of the path, five high. Join them with one beam, then a longer beam on top that curls up at the ends.'); for (const a of [-3, 3]) for (let y = 0; y < 5; y++) s.g.put(x + a, y, Z, y === 0 ? 'polished_blackstone' : `stripped_${w}_log`); for (let a = -2; a <= 2; a++) s.g.put(x + a, 4, Z, `${w}_planks`); for (let a = -4; a <= 4; a++) s.g.put(x + a, 5, Z, `${w}_planks`); s.g.put(x - 5, 5, Z, `${w}_stairs`, 3, 1); s.g.put(x + 5, 5, Z, `${w}_stairs`, 1, 1); for (let a = -5; a <= 5; a++) s.g.put(x + a, 6, Z, 'dark_oak_slab'); },
     bamboo() { const q = spot(5, 2, 5, false); if (!q) return; const [x, z] = q; s.begin('detail', 'Plant the bamboo', 'Plant bamboo in a loose double row and cut it to different heights.'); for (let a = 0; a < 5; a++) for (let b = 0; b < 2; b++) if ((a + b) % 2 === 0) { s.g.set(x + a, -1, z + b, soil); for (let y = 0; y < 3 + ((a * 3) % 3); y++) s.g.put(x + a, y, z + b, 'bamboo'); } },
     graves() { const q = spot(7, 4, 2, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Set the gravestones', 'Set six stones in two rows with coarse dirt in front of each. Tilt the look by mixing walls, slabs and stairs.'); for (let i = 0; i < 6; i++) { const X = x + (i % 3) * 3, Z = z + (i > 2 ? 2 : 0); s.g.put(X, 0, Z, i % 3 === 0 ? 'cobblestone_wall' : i % 3 === 1 ? 'stone_brick_stairs' : 'chiseled_stone_bricks', 0); s.g.set(X, -1, Z + 1, 'coarse_dirt'); } },
     mushroom() { const q = spot(5, 5, 6, true); if (!q) return; const [x, z] = [q[0] + 2, q[1] + 2]; s.begin('detail', 'Grow the giant mushroom', 'Stack a stem four high. Cap it with a 5 by 5 red top without corners, then hang one more ring of cap blocks under the edge.', 'Bone meal on a red mushroom in the dark grows one for you.'); for (let y = 0; y < 4; y++) s.g.put(x, y, z, 'mushroom_stem'); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { if (Math.abs(a) + Math.abs(b) === 4) continue; if (Math.max(Math.abs(a), Math.abs(b)) === 2) s.g.put(x + a, 3, z + b, 'red_mushroom_block'); s.g.put(x + a, 4, z + b, 'red_mushroom_block'); } s.g.put(x, 3, z + 1, 'shroomlight'); },
     crystalpatch() { const q = spot(4, 4, 4, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Grow the crystal patch', 'Cluster blocks of amethyst at three heights and cap each with an amethyst cluster.'); for (const [a, b, h] of [[1, 1, 3], [2, 1, 2], [1, 2, 1], [0, 1, 1], [2, 2, 1]]) { for (let y = 0; y < h; y++) s.g.put(x + a, y, z + b, 'amethyst_block'); s.g.put(x + a, h, z + b, 'amethyst_cluster'); } },
-    firepit() { const q = spot(5, 5, 2, true); if (!q) return; const [x, z] = [q[0] + 2, q[1] + 2]; s.begin('detail', 'Build the fire pit', 'Put a campfire in the middle, ring it with slabs, and place log seats on four sides.'); s.g.put(x, 0, z, 'campfire'); for (let f = 0; f < 4; f++) s.g.put(x + 2 * DX[f], 0, z + 2 * DZ[f], p.wood.stair, f); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) s.g.put(x + a, 0, z + b, 'cobblestone_slab'); },
+    firepit() { const q = spot(5, 5, 2, true); if (!q) return; const [x, z] = [q[0] + 2, q[1] + 2]; s.begin('detail', 'Build the fire pit', 'Put a campfire in the middle, ring it with slabs, and place stairs on four sides as seats.'); s.g.put(x, 0, z, 'campfire'); for (let f = 0; f < 4; f++) s.g.put(x + 2 * DX[f], 0, z + 2 * DZ[f], p.wood.stair, f); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) s.g.put(x + a, 0, z + b, 'cobblestone_slab'); },
     woodpile() { const q = spot(4, 2, 3, false); if (!q) return; const [x, z] = q; s.begin('detail', 'Stack the firewood', 'Lay spruce logs on their side in a stack, three on the bottom, two above, one on top.'); for (const [a, y] of [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [0, 2]]) for (let b = 0; b < 2; b++) s.g.put(x + a, y, z + b, 'spruce_log', 2); },
     cactuspots() { s.begin('detail', 'Set out cactus pots', `Put potted cactus on ${nice(p.base.full)} by the entrance.`); const { x, z } = s.door; for (const a of [-3, 3]) { const X = x + a, Z = z + s.raise + 4; if (!free(X, Z, 2)) continue; s.g.put(X, 0, Z, p.base.full); s.g.put(X, 1, Z, 'potted_cactus'); taken.add(k2(X, Z)); } },
     fountain() { const q = spot(5, 5, 4, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Build the fountain', `Ring a 5 by 5 basin with ${nice(p.trim.full)}, stand a column in the middle and fill the basin with water.`); for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { const e = a % 4 === 0 || b % 4 === 0; if (e) s.g.put(x + a, 0, z + b, p.trim.full); else if (a === 2 && b === 2) { for (let y = 0; y < 3; y++) s.g.put(x + a, y, z + b, 'quartz_pillar'); s.g.put(x + a, 3, z + b, 'gold_block'); } else s.g.put(x + a, 0, z + b, 'water'); } },
-    statue() { const q = spot(3, 3, 6, true); if (!q) return; const [x, z] = [q[0] + 1, q[1] + 1]; s.begin('detail', 'Raise the statue', 'On a 3 by 3 slab base, stack a small figure: two walls for legs, a block for the body, stairs for the arms and a gold head.'); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) s.g.put(x + a, 0, z + b, a || b ? p.trim.slab : p.trim.full); s.g.put(x, 1, z, p.trim.full); s.g.put(x, 2, z, 'chiseled_quartz_block'); s.g.put(x - 1, 2, z, p.trim.stair, 1, 1); s.g.put(x + 1, 2, z, p.trim.stair, 3, 1); s.g.put(x, 3, z, 'gold_block'); },
+    statue() { const q = spot(3, 3, 6, true); if (!q) return; const [x, z] = [q[0] + 1, q[1] + 1]; s.begin('detail', 'Raise the statue', 'On a 3 by 3 slab base, stack a small figure: one block for the legs, a chiseled quartz block for the body, stairs for the arms and a gold head.'); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) s.g.put(x + a, 0, z + b, a || b ? p.trim.slab : p.trim.full); s.g.put(x, 1, z, p.trim.full); s.g.put(x, 2, z, 'chiseled_quartz_block'); s.g.put(x - 1, 2, z, p.trim.stair, 1, 1); s.g.put(x + 1, 2, z, p.trim.stair, 3, 1); s.g.put(x, 3, z, 'gold_block'); },
     monolith() { const q = spot(3, 3, 7, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Stand the monolith', `Stack a slab of ${nice(p.wall)} three wide, one deep and seven high, with one block missing near the top.`); for (let a = 0; a < 3; a++) for (let y = 0; y < 7; y++) if (!(a === 1 && y === 5)) s.g.put(x + a, y, z + 1, p.wall); },
     boatdock() { const q = spot(3, 5, 3, true); if (!q) return; const [x, z] = q; s.begin('detail', 'Lay the boardwalk', `Lay ${nice(p.wood.slab)} three wide on the ground, with fence posts at the corners and a lantern on two of them.`); for (let a = 0; a < 3; a++) for (let b = 0; b < 5; b++) if (a % 2 || b % 4) s.g.put(x + a, 0, z + b, p.wood.slab); for (const a of [0, 2]) for (const b of [0, 4]) { s.g.put(x + a, 0, z + b, p.wood.fence); s.g.put(x + a, 1, z + b, b ? 'lantern' : p.wood.fence); } },
   };
-  function spotW(q: [number, number]) { for (let a = 0; a < 8; a++) for (let b = 0; b < 5; b++) if (fp.has(k2(q[0] + a, q[1] + b)) || s.lane.has(k2(q[0] + a, q[1] + b)) || s.g.has(q[0] + a, 0, q[1] + b) || s.g.has(q[0] + a, -1, q[1] + b)) return false; return true; }
+  /** A found spot is already marked as taken, so ask the grid itself how much room there is. */
+  function fits(q: [number, number], w: number, d: number) { for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (q[0] + a > X1 || q[1] + b > Z1 || (fp.has(k2(q[0] + a, q[1] + b)) || s.lane.has(k2(q[0] + a, q[1] + b)) || s.g.has(q[0] + a, 0, q[1] + b) || s.g.has(q[0] + a, -1, q[1] + b))) return false; return true; }
   function tree(log: string, leaf: string, h: number, rad: number, t: string, txt: string) {
-    const w = rad * 2 + 1, q = spot(w, w, h + 3, true); if (!q) return; const x = q[0] + rad, z = q[1] + rad;
-    s.begin('detail', t, txt);
+    for (let i = 0; i < 3; i++) {
+    const w = rad * 2 + 1, q = spot(w, w, h + 3, i < 2); if (!q) return; const x = q[0] + rad, z = q[1] + rad;
+    if (!i) s.begin('detail', t, txt);
     for (let y = 0; y < h; y++) s.g.put(x, y, z, log);
     for (let y = h - 2; y <= h + 1; y++) { const R = y === h + 1 ? rad - 1 : rad; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (Math.hypot(a, b) <= R + (y === h - 1 ? 0.45 : 0.1)) s.g.put(x + a, y, z + b, leaf); }
+    }
   }
   function conifer() {
-    const q = spot(5, 5, 10, true); if (!q) return; const x = q[0] + 2, z = q[1] + 2;
-    s.begin('detail', 'Plant the spruce', 'Stack a trunk eight high, then ring it with leaves that alternate wide and narrow up to a point.');
+    for (let i = 0; i < 4; i++) {
+    const q = spot(5, 5, 10, i < 2); if (!q) return; const x = q[0] + 2, z = q[1] + 2;
+    if (!i) s.begin('detail', 'Plant the spruces', 'Stack each trunk eight high, then ring it with leaves that alternate wide and narrow up to a point.');
     for (let y = 0; y < 8; y++) s.g.put(x, y, z, 'spruce_log');
     for (let y = 2; y <= 8; y++) { const R = y >= 8 ? 0 : y % 2 === 0 ? (y < 6 ? 2 : 1) : 1; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (Math.abs(a) + Math.abs(b) <= R + (R > 1 ? 1 : 0)) s.g.put(x + a, y, z + b, 'spruce_leaves'); }
     s.g.put(x, 9, z, 'spruce_leaves');
+    }
   }
   for (const n of pick) F[n]();
 }

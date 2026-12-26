@@ -1,7 +1,7 @@
 import { block } from './blocks';
 import { DX, DZ, Grid, Rng, hash3, key, opp } from './grid';
 import type { Plan, Vol } from './plans';
-import type { Palette, Style, WallCtx, WinTrim } from './styles';
+import type { Palette, RoofKind, Style, WallCtx, WinTrim } from './styles';
 
 export type Phase = 'foundation' | 'walls' | 'roof' | 'detail' | 'floors' | 'rooms' | 'furniture' | 'lighting';
 export const PHASES: Phase[] = ['foundation', 'walls', 'roof', 'detail', 'floors', 'rooms', 'furniture', 'lighting'];
@@ -12,7 +12,7 @@ export const ux = (k: number) => (k & 255) - 128;
 export const uz = (k: number) => (k >> 8) - 128;
 type Mask = Set<number>;
 
-export interface Win { v: Vol; k: number; f: number; cells: [number, number, number][]; left: [number, number]; right: [number, number]; y0: number; y1: number; trim: WinTrim }
+export interface Win { v: V; k: number; f: number; cells: [number, number, number][]; left: [number, number]; right: [number, number]; y0: number; y1: number; trim: WinTrim }
 export interface V extends Vol { id: number; prio: number; mask: Mask[]; inner: Mask[]; region: Mask[]; roofH: Map<number, number>; cx: number; cz: number }
 interface Emit { x: number; y: number; z: number; b: string; f: number; h: number }
 
@@ -40,7 +40,7 @@ export class Shell {
   /** Castles, churches and lighthouses stay stone all the way up, even where houses would switch to timber. */
   masonry: boolean;
 
-  constructor(public style: Style, public plan: Plan, public variant: number, public r: Rng, type: string) {
+  constructor(public style: Style, public plan: Plan, public variant: number, public r: Rng, public type: string) {
     this.masonry = ['medieval', 'fantasy'].includes(style.id) && ['castle', 'temple', 'lighthouse', 'tower'].includes(type) && !(type === 'tower' && variant === 0);
     this.p = style.palettes[variant % 3];
     this.H = plan.H; this.raise = plan.raise;
@@ -319,7 +319,9 @@ export class Shell {
   }
 
   // ---- Roofs ----------------------------------------------------------
-  roofParts = new Map<V, { emits: Emit[]; low: Map<number, number>; flat: boolean }>();
+  roofParts = new Map<V, { kind: RoofKind; emits: Emit[]; low: Map<number, number>; flat: boolean }>();
+  /** The roof a volume ends up with. Wide steep roofs become plain gables. */
+  roofKind(v: V) { return this.roofParts.get(v)!.kind; }
   private planRoof(v: V) {
     const { p } = this, S = v.S, base = this.plane(S), g0 = v.grow[S - 1];
     const emits: Emit[] = [], low = new Map<number, number>();
@@ -433,7 +435,7 @@ export class Shell {
       const peak = Math.max(...emits.map((e) => e.y));
       if (!glass && v.shape !== 'rect') put(Math.round(cx), peak + 1, Math.round(cz), p.base.wall ?? p.wood.fence);
     }
-    this.roofParts.set(v, { emits, low, flat: flatKind });
+    this.roofParts.set(v, { kind, emits, low, flat: flatKind });
   }
 
   /** True when another volume already fills that spot, so this roof has to stop there. */
@@ -450,7 +452,7 @@ export class Shell {
   roofs() {
     const { g, p } = this;
     for (const v of [...this.vols].sort((a, b) => a.S - b.S || a.id - b.id)) {
-      const { emits, low, flat } = this.roofParts.get(v)!;
+      const { kind, emits, low, flat } = this.roofParts.get(v)!;
       const many = this.vols.length > 1;
       const kinds: Record<string, string> = {
         gable: `Lay ${nice(p.roof.stair)} in rows from both long sides, going up one block and in one block each row, until they meet at the ridge. Edge the two ends with ${nice(p.trim.stair)}.`,
@@ -474,7 +476,7 @@ export class Shell {
       };
       const stairs = emits.some((e) => block(e.b).shape === 'stairs');
       const hidden = !emits.some((e) => !this.roofBlocked(v, e.x, e.y, e.z) && !g.has(e.x, e.y, e.z));
-      this.begin('roof', hidden ? `Edge the ledges of the ${v.label}` : many ? `Roof the ${v.label}` : 'Build the roof', hidden ? 'The storey above covers this part, so it needs no roof of its own. Finish the ledge where the wall steps back with a row of slabs or posts.' : kinds[v.roof],
+      this.begin('roof', hidden ? `Edge the ledges of the ${v.label}` : many ? `Roof the ${v.label}` : 'Build the roof', hidden ? 'The storey above covers this part, so it needs no roof of its own. Finish the ledge where the wall steps back with a row of slabs or posts.' : kinds[kind],
         stairs ? 'To place a stair upside down, click the upper half of the block next to it.' : 'Sneak while you place edge blocks so you do not fall off.');
       // Close the wall up to the underside of the roof.
       if (!flat) {
