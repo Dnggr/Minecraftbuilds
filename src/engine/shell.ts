@@ -55,6 +55,8 @@ export class Shell {
     for (let i = 1; i <= this.raise + 7; i++) for (let a = -1; a <= 1; a++) this.lane.add(k2(this.door.x + a, this.door.z + i));
   }
 
+  /** Head room over stairs and ladders. Nothing may hang here. */
+  readonly air = new Set<number>();
   begin(phase: Phase, titleText: string, text: string, tip?: string, cut: number | null = null) {
     this.steps.push({ phase, title: titleText, text, tip, cut });
     this.g.step = this.steps.length - 1;
@@ -224,9 +226,11 @@ export class Shell {
         const up = v.mask[k + 1], top = pl + H;
         const cells = new Set([...v.mask[k]].filter((c) => !v.inner[k].has(c)));
         if (up) { for (const c of up) if (!v.mask[k].has(c) || !v.inner[k + 1].has(c)) cells.add(c); }
+        // A deep setback leaves the next storey's walls standing on this one's ceiling, so that part of the ceiling goes in now.
+        if (up && v.grow[k] - v.grow[k + 1] > 1) for (const c of v.inner[k]) if (!v.inner[k + 1].has(c)) (up.has(c) ? cells.add(c) : ring.push({ x: ux(c), y: top, z: uz(c), b: p.floor2, f: 0, h: 0 }));
         for (const c of cells) {
           const x = ux(c), z = uz(c), kk = top * 65536 + c;
-          if (seen.has(kk) || this.vols.some((u) => u.prio < v.prio && ((k < u.S && u.inner[k].has(c)) || (k + 1 < u.S && u.mask[k + 1].has(c))))) continue;
+          if (seen.has(kk) || this.vols.some((u) => u.prio < v.prio && ((k < u.S && u.inner[k].has(c) && !(up?.has(c) && !v.inner[k + 1].has(c))) || (k + 1 < u.S && u.mask[k + 1].has(c))))) continue;
           seen.add(kk);
           const i = idx.get(c) ?? [Math.abs(x + z), 9];
           const o = this.masonry ? p.base2 : style.ring({ u: i[0], v: H, len: i[1], k, S: v.S, H, corner: corner.has(c), axis: axis.get(c) ?? (Math.abs(uz(c) - v.cz) / v.d >= Math.abs(ux(c) - v.cx) / v.w ? 1 : 2), r: hash3(x, top, z), p, y: top });
@@ -440,6 +444,7 @@ export class Shell {
       }
       for (const e of emits) {
         if (this.roofBlocked(v, e.x, e.y, e.z)) continue;
+        if (e.y < this.raise + 4 && this.lane.has(k2(e.x, e.z))) continue; // head room on the front steps
         if (v.roof === 'crenel' && e.y === this.plane(v.S) + 2 && !g.has(e.x, e.y - 1, e.z)) continue;
         g.put(e.x, e.y, e.z, e.b, e.f, e.h);
       }

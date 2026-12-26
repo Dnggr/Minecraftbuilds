@@ -9,7 +9,7 @@ import { Viewer } from '../src/viewer/viewer';
   if (mode === 'in') {
     // The furnished ground floor of the main building, lit.
     const lit = b.steps.findIndex((s) => s.phase === 'lighting');
-    v.setProgress(1e6); v.setStep(lit);
+    v.setProgress(b.steps[lit].to); v.setStep(lit);
   } else if (typeof mode === 'number') { v.setProgress(b.steps[mode].to + 9999 * 0); v.setStep(mode); }
   v.renderNow();
   const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h);

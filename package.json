@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:site": "node scripts/site-check.mjs",
-    "render": "node scripts/render.mjs"
+    "render": "node scripts/render.mjs",
+    "catalog": "node scripts/catalog.mjs"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^6.0.0",

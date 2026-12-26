@@ -27,7 +27,7 @@ export function placeable(g: { get: Grid['get'] }, c: Cell, ground: string): boo
   return y <= 0 || [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, e]) => !!at(x + a, y + b, z + e));
 }
 
-export interface Raw { shell: Shell; rooms: Room[]; dropped: Cell[] }
+export interface Raw { shell: Shell; rooms: Room[]; dropped: Cell[]; /** Outside blocks that had to wait for an inside step before anything held them up. */ late: Cell[] }
 export function generateRaw(id: BuildId): Build & Raw {
   const style = styleById(id.style), r = new Rng(id.seed);
   const plan = makePlan(style, id.type, id.v, r);
@@ -41,7 +41,7 @@ export function generateRaw(id: BuildId): Build & Raw {
   const buckets: Cell[][] = order.map(() => []);
   for (const c of s.g.cells.values()) { c.step = rank.get(c.step)!; buckets[c.step].push(c); }
 
-  const built = new Grid(), cells: Cell[] = [], steps: Step[] = [];
+  const built = new Grid(), cells: Cell[] = [], steps: Step[] = [], late: Cell[] = [], inside = PHASES.indexOf('floors');
   let carry: Cell[] = [];
   buckets.forEach((bucket, n) => {
     const info = order[n].st, from = cells.length;
@@ -50,7 +50,9 @@ export function generateRaw(id: BuildId): Build & Raw {
     for (;;) {
       const later: Cell[] = [];
       for (const c of todo) {
-        if (placeable(built, c, style.ground)) { c.step = steps.length; built.cells.set((c.y + 8) * 65536 + (c.z + 128) * 256 + c.x + 128, c); cells.push(c); }
+        if (placeable(built, c, style.ground)) {
+          if (PHASES.indexOf(info.phase) >= inside && PHASES.indexOf(order[c.step].st.phase) < inside) late.push(c);
+          c.step = steps.length; built.cells.set((c.y + 8) * 65536 + (c.z + 128) * 256 + c.x + 128, c); cells.push(c); }
         else later.push(c);
       }
       if (later.length === todo.length || !later.length) { carry = later; break; }
@@ -60,7 +62,7 @@ export function generateRaw(id: BuildId): Build & Raw {
   });
   const xs = cells.map((c) => c.x), ys = cells.map((c) => c.y), zs = cells.map((c) => c.z);
   const min: [number, number, number] = [Math.min(...xs), 0, Math.min(...zs)], max: [number, number, number] = [Math.max(...xs), Math.max(...ys), Math.max(...zs)];
-  return { id, cells, steps, materials: count(cells), size: { w: max[0] - min[0] + 1, h: max[1] + 1, d: max[2] - min[2] + 1 }, ground: style.ground, min, max, core: coreOf(s), shell: s, rooms, dropped: carry };
+  return { id, cells, steps, materials: count(cells), size: { w: max[0] - min[0] + 1, h: max[1] + 1, d: max[2] - min[2] + 1 }, ground: style.ground, min, max, core: coreOf(s), shell: s, rooms, dropped: carry, late };
 }
 function coreOf(s: Shell): [number, number, number, number] {
   const f = [...s.footprint(1)], x = f.map(ux), z = f.map(uz);

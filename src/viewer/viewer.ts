@@ -78,7 +78,7 @@ export class Viewer {
       lo = [Math.min(...cs.map((c) => c.x)), Math.min(...cs.map((c) => c.y)), Math.min(...cs.map((c) => c.z))]; hi = [Math.max(...cs.map((c) => c.x)) + 1, Math.max(...cs.map((c) => c.y)), Math.max(...cs.map((c) => c.z)) + 1];
       hi[1] = Math.min(hi[1], st.cut); lo[1] = Math.min(lo[1], hi[1]);
       const grow = Math.max(0, 11 - (hi[0] - lo[0]), 11 - (hi[2] - lo[2])) / 2; lo[0] -= grow; hi[0] += grow; lo[2] -= grow; hi[2] += grow;
-      el = 1.02; az = 0.38; k = 1.08;
+      el = 0.98; az = 0.42; k = 0.98;
     } else if (step !== null && st && (st.phase === 'foundation')) { hi[1] = 4; el = 0.62; }
     const t = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
@@ -116,7 +116,8 @@ export class Viewer {
   setRoofOff(on: boolean) { this.roofOff = on; this.applyCut(); }
   private applyCut() {
     const st = this.build.steps[this.shownStep];
-    let cut = st?.cut ?? null, from = this.shownStep;
+    // Chains that hang from a ceiling we have lifted off would float, so they go with it.
+    let cut = st?.cut ?? null, from = this.shownStep + (st?.phase === 'lighting' ? 1 : 0);
     if (cut === null && this.roofOff) { const rooms = this.build.steps.filter((s) => s.cut !== null); cut = Math.max(...rooms.map((s) => s.cut!)); from = 1e6; }
     if (cut === null) this.lift = { from: this.u.uLift.value, to: 0, t: 0 };
     else {

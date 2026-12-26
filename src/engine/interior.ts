@@ -61,6 +61,7 @@ function linkRooms(s: Shell, reserved: Set<number>[], keepOpen: Set<number>[]) {
     for (const e of ends) reserved[n.k].add(e);
     return true;
   };
+  const shaft = (q: number, front: number, y: number) => { for (let i = 0; i < s.H + 3; i++) { s.air.add((y + i) * 65536 + q); if (i !== s.H - 1) s.air.add((y + i) * 65536 + front); } };
   /** No wall runs straight up past the new floor, so stand a post in the room and hang the ladder on that. */
   const tryPost = ({ v, k }: Node): boolean => {
     const lo = v.region[k - 1], hi = v.region[k], y = s.plane(k - 1) + 1, H = s.H;
@@ -72,6 +73,7 @@ function linkRooms(s: Shell, reserved: Set<number>[], keepOpen: Set<number>[]) {
     if (!c) return false;
     for (const a of [k - 1, k]) { reserved[a].add(c.q); reserved[a].add(c.fr); keepOpen[a].add(c.q); }
     keepOpen[k - 1].add(c.w);
+    shaft(c.q, c.fr, y);
     flights.push({ v, k, open: new Set([c.q]), text: `Stand a post of ${nice(s.p.wood.log)} ${H - 1} blocks tall, then fix a ladder to it up through a one-block hole.`,
       put: () => { for (let i = 0; i < H; i++) { if (i < H - 1) s.g.set(ux(c.w), y + i, uz(c.w), s.p.wood.log); s.g.set(ux(c.q), y + i, uz(c.q), 'ladder', c.f); } } });
     return true;
@@ -106,6 +108,8 @@ function linkRooms(s: Shell, reserved: Set<number>[], keepOpen: Set<number>[]) {
       run.forEach((q, i) => { reserved[k - 1].add(q); if (i < H - 1) keepOpen[k - 1].add(q); if (i >= Math.max(0, H - 4)) keepOpen[k].add(q); });
       const d = (q: number, i: number) => k2(ux(q) + DX[f] * i, uz(q) + DZ[f] * i);
       reserved[k - 1].add(d(run[0], -1)); reserved[k].add(d(run[H - 1], 1)); keepOpen[k].add(d(run[H - 1], 1)); keepOpen[k - 1].add(d(run[0], -1));
+      run.forEach((q, i) => { for (let a = 1; a <= 3; a++) s.air.add((y + i + a) * 65536 + q); });
+      for (let a = 0; a <= 2; a++) { s.air.add((y + a) * 65536 + d(run[0], -1)); s.air.add((y + H + a) * 65536 + d(run[H - 1], 1)); }
       flights.push({ v, k, open, text: `Run ${H} ${nice(b)} up along the wall and leave the hole above them open so you do not hit your head.`, put: () => run.forEach((q, i) => s.g.set(ux(q), y + i, uz(q), b, f)) });
       return true;
     }
@@ -121,6 +125,7 @@ function linkRooms(s: Shell, reserved: Set<number>[], keepOpen: Set<number>[]) {
     if (!c) return tryPost(n);
     const fr = k2(ux(c.q) + DX[c.f], uz(c.q) + DZ[c.f]);
     for (const a of [k - 1, k]) { reserved[a].add(c.q); reserved[a].add(fr); keepOpen[a].add(c.q); }
+    shaft(c.q, fr, y);
     flights.push({ v, k, open: new Set([c.q]), text: `Fix a ladder from the floor below up through a one-block hole.`, put: () => { for (let i = 0; i < H; i++) s.g.set(ux(c.q), y + i, uz(c.q), 'ladder', c.f); } });
     return true;
   };
@@ -212,6 +217,9 @@ function items(s: Shell): Record<string, () => Item> {
     bigbed: () => ({ say: 'a double bed with a carved headboard and two side tables', bits: [[0, 1, 0, bed, 2, 1], [0, 2, 0, bed, 2, 0], [1, 1, 0, bed, 2, 1], [1, 2, 0, bed, 2, 0], [0, 0, 0, W.stripped], [1, 0, 0, W.stripped], [0, 0, 1, W.slab], [1, 0, 1, W.slab], [-1, 1, 0, 'barrel'], [2, 1, 0, 'barrel'], [-1, 1, 1, candle], [2, 1, 1, candle]] }),
     wardrobe: () => ({ say: 'a wardrobe', bits: [[0, 0, 0, W.stripped], [1, 0, 0, W.stripped], [0, 0, 1, W.stripped], [1, 0, 1, W.stripped], [0, 0, 2, W.slab], [1, 0, 2, W.slab]] }),
     chests: () => ({ say: 'two chests', bits: [[0, 0, 0, 'chest', 0], [1, 0, 0, 'chest', 0]] }),
+    barrel1: () => ({ say: 'a barrel', bits: [[0, 0, 0, 'barrel']] }),
+    crate: () => ({ say: 'a crate with a candle on it', bits: [[0, 0, 0, W.planks], [0, 0, 1, candle]] }),
+    pot: () => ({ say: 'a potted plant', bits: [[0, 0, 0, pot]] }),
     chest: () => ({ say: 'a chest', bits: [[0, 0, 0, 'chest', 0]] }),
     craft: () => ({ say: 'a crafting table and a furnace', bits: [[0, 0, 0, 'crafting_table', 0], [1, 0, 0, 'furnace', 0]] }),
     counter: () => ({ say: 'a kitchen counter with a smoker and a sink', bits: [[0, 0, 0, 'smoker', 0], [1, 0, 0, F.stair, 2, 1], [2, 0, 0, 'water_cauldron'], [3, 0, 0, F.stair, 2, 1], [1, 0, 2, W.trapdoor, 0, 1], [3, 0, 2, W.trapdoor, 0, 1], [3, 0, 1, pot]] }),
@@ -280,9 +288,9 @@ const SCRIPT: Record<RoomKind, [string, number][]> = {
   master: [['bigbed', 1], ['bed', 1], ['wardrobe', 2], ['armchair', 1], ['desk', 1], ['rug', 1], ['plant', 1], ['chests', 1]],
   study: [['desk', 1], ['books', 2], ['enchant', 1], ['lectern', 1], ['armchair', 1], ['booktall', 1], ['rug', 1], ['plant', 1]],
   bath: [['bath', 1], ['sink', 2], ['wardrobe', 1], ['plant', 1], ['chest', 1]],
-  library: [['books', 5], ['stack', 3], ['table4', 1], ['lectern', 2], ['armchair', 1], ['enchant', 1], ['booktall', 3], ['rug', 1]],
-  shop: [['shopcounter', 1], ['shelf', 3], ['goods', 2], ['barrels', 1], ['chests', 1], ['plant', 1]],
-  stock: [['store', 2], ['barrels', 2], ['shelf', 1], ['desk', 1], ['chest', 1], ['goods', 1]],
+  library: [['books', 5], ['stack', 4], ['table4', 1], ['lectern', 2], ['armchair', 1], ['enchant', 1], ['booktall', 3], ['rug', 1]],
+  shop: [['shopcounter', 1], ['shelf', 3], ['aisle', 1], ['goods', 2], ['barrels', 1], ['chests', 1], ['plant', 1]],
+  stock: [['store', 2], ['barrels', 2], ['shelf', 1], ['desk', 1], ['chest', 1], ['goods', 1], ['crate', 1], ['pot', 1]],
   bar: [['bar', 1], ['fireplace', 1], ['table4', 3], ['table2', 3], ['barrels', 2], ['music', 1], ['plant', 1]],
   forge: [['forge', 1], ['anvil', 1], ['tools', 1], ['quench', 1], ['bench', 1], ['chests', 1], ['barrels', 1], ['rack', 1]],
   workshop: [['bench', 1], ['tools', 1], ['craft', 1], ['anvil', 1], ['barrels', 2], ['chests', 1], ['quench', 1]],
@@ -294,7 +302,7 @@ const SCRIPT: Record<RoomKind, [string, number][]> = {
   stable: [['stall', 5], ['hay', 3], ['barrels', 1], ['quench', 1], ['chest', 1]],
   hayloft: [['hay', 4], ['hay2', 3], ['barrels', 1], ['chests', 1], ['bunk', 1]],
   garden: [['bed1', 6], ['bed2', 3], ['treepot', 2], ['compost', 1], ['table2', 1], ['quench', 1]],
-  storage: [['store', 4], ['aisle', 2], ['barrels', 3], ['chests', 2], ['craft', 1], ['hay', 1]],
+  storage: [['store', 4], ['aisle', 2], ['barrels', 3], ['chests', 2], ['chest', 1], ['craft', 1], ['hay', 1], ['barrel1', 1], ['crate', 1], ['pot', 1]],
   office: [['desk', 2], ['shelf', 1], ['booktall', 2], ['armchair', 1], ['cartog', 1], ['chest', 1], ['plant', 1]],
   lookout: [['telescope', 1], ['chest', 1], ['desk', 1], ['target', 1], ['barrels', 1], ['armchair', 1]],
   lamproom: [['beacon', 1], ['chest', 1], ['barrels', 1]],
@@ -308,8 +316,9 @@ const SCRIPT: Record<RoomKind, [string, number][]> = {
   mill: [['millstone', 1], ['barrels', 3], ['hay', 2], ['chests', 1], ['craft', 1], ['store', 1]],
 };
 
+const ONCE = new Set(['altar', 'throne', 'forge', 'bar', 'shopcounter', 'enchant', 'ender', 'anvil', 'beacon', 'bigbed', 'fireplace', 'music', 'pew', 'craft', 'counter', 'bath', 'telescope', 'millstone', 'table8', 'maptable', 'wardrobe', 'statue']);
 function components(s: Shell, room: Room) {
-  const w = new Set([...room.cells].filter((c) => passable(s.g.get(ux(c), room.y, uz(c))?.b) && passable(s.g.get(ux(c), room.y + 1, uz(c))?.b)));
+  const w = new Set([...room.cells].filter((c) => s.g.has(ux(c), room.y - 1, uz(c)) && passable(s.g.get(ux(c), room.y, uz(c))?.b) && passable(s.g.get(ux(c), room.y + 1, uz(c))?.b)));
   let n = 0; const size = w.size, seen = new Set<number>();
   for (const c of w) { if (seen.has(c)) continue; n++; const q = [c]; seen.add(c); while (q.length) { const a = q.pop()!; for (const o of [1, -1, 256, -256]) if (w.has(a + o) && !seen.has(a + o)) { seen.add(a + o); q.push(a + o); } } }
   return { n, size, w };
@@ -321,7 +330,8 @@ function furnish(s: Shell, room: Room, reserved: Set<number>) {
   const say = `${room.k > 0 || s.vols.length > 1 ? `, ${s.vols.length > 1 ? `${room.v.label}, ` : ''}${ORD[room.k]} floor` : ''}`;
   s.begin('furniture', `Furnish the ${ROOM_NAME[room.kind]}`, '', undefined, ceil);
   const info = s.steps[s.steps.length - 1];
-  const isWall = (c: number) => !room.cells.has(c) && g.solid(ux(c), y0, uz(c));
+  // Glass counts: low furniture may stand against a window wall.
+  const isWall = (c: number) => !room.cells.has(c) && g.has(ux(c), y0, uz(c)) && !['door', 'stairs', 'ladder'].includes(block(g.get(ux(c), y0, uz(c))!.b).shape);
   const area = room.cells.size;
   let base = components(s, room);
   const attempt = (it: Item, c: number, f: number): boolean => {
@@ -346,10 +356,14 @@ function furnish(s: Shell, room: Room, reserved: Set<number>) {
   // Pews form rows, so they get their own layout.
   const doPews = () => {
     let n = 0; const it = lib.pew();
-    for (let z = zMin + 5; z <= Math.max(...zs) - 3; z += 2) for (const x of [Math.round(room.v.cx) - 2, Math.round(room.v.cx) + 4]) if (attempt(it, k2(x, z), 0)) n++;
+    for (let z = zMin + 5; z <= Math.max(...zs) - 3; z += 2) for (const x of [Math.round(room.v.cx) - 4, Math.round(room.v.cx) + 2]) if (attempt(it, k2(x, z), 0)) n++;
     if (n) placed.set(`${n} pews facing the altar`, 1);
   };
-  for (const [name, max] of SCRIPT[room.kind]) {
+  // Big rooms get a second round of everything that can sensibly repeat.
+  const plan: [string, number][] = [...SCRIPT[room.kind]];
+  if (area < 14) plan.unshift(['crate', 1], ['chest', 1]);
+  if (area > 40) plan.push(...SCRIPT[room.kind].filter(([n]) => !ONCE.has(n)));
+  for (const [name, max] of plan) {
     if (name === 'pew' && room.kind === 'chapel') { doPews(); continue; }
     let n = 0;
     const it = lib[name]();
@@ -359,7 +373,7 @@ function furnish(s: Shell, room: Room, reserved: Set<number>) {
     if (name === 'altar' || name === 'throne') order = spots.filter(([, f]) => f === 2).sort((a, b) => Math.abs(ux(a[0]) - 1 - Math.round(room.v.cx)) * -0 + Math.abs(ux(a[0]) + (it.bits.length ? -1 : 0) - room.v.cx) - Math.abs(ux(b[0]) - 1 - room.v.cx) || uz(a[0]) - uz(b[0]));
     else if (it.centre) order.sort((a, b) => Math.hypot(ux(a[0]) - cx, uz(a[0]) - cz) - Math.hypot(ux(b[0]) - cx, uz(b[0]) - cz));
     for (const [c, f] of order) { if (n >= max) break; if (area < 12 && it.centre && it.bits.length > 5) break; if (attempt(it, c, f)) n++; }
-    if (n) placed.set(it.say, n);
+    if (n) placed.set(it.say, (placed.get(it.say) ?? 0) + n);
   }
   const list = [...placed].map(([t, n]) => (n > 1 ? `${t} (${n} times)` : t));
   if (!list.length) { s.steps.pop(); g.step = s.steps.length - 1; return; }
@@ -399,7 +413,7 @@ function light(s: Shell, rooms: Room[]) {
     for (const room of here) {
       const y = room.y, cells = [...room.cells];
       for (let guard = 0; guard < 24; guard++) {
-        const lv = lightMap(s), dark = cells.filter((c) => lets(s.g.get(ux(c), y, uz(c))?.b) && lv(ux(c), y, uz(c)) < (guard === 0 ? 7 : 4));
+        const lv = lightMap(s), dark = cells.filter((c) => lets(s.g.get(ux(c), y, uz(c))?.b) && (guard + k === 0 && room === here[0] || lv(ux(c), y, uz(c)) < (guard === 0 ? 7 : 4)));
         if (!dark.length) break;
         const tx = dark.reduce((t, c) => t + ux(c), 0) / dark.length, tz = dark.reduce((t, c) => t + uz(c), 0) / dark.length;
         const focus = dark.reduce((a, b) => (Math.hypot(ux(a) - tx, uz(a) - tz) <= Math.hypot(ux(b) - tx, uz(b) - tz) ? a : b));
@@ -410,6 +424,8 @@ function light(s: Shell, rooms: Room[]) {
           let cy = y + 3; while (cy < y + 16 && !s.g.has(x, cy, z)) cy++;
           if (!HANGABLE(s, x, cy, z) || s.g.has(x, y + 2, z)) continue;
           const at = cy - 1 > y + 4 ? y + 4 : cy - 1; if (at < y + 2) continue;
+          let clear = true; for (let q = at; q < cy; q++) if (s.air.has(q * 65536 + c)) clear = false;
+          if (!clear) continue;
           for (let q = cy - 1; q > at; q--) s.g.put(x, q, z, 'chain');
           s.g.put(x, at, z, lamp, 0, 1); ok = true; break;
         }
@@ -418,7 +434,7 @@ function light(s: Shell, rooms: Room[]) {
           if (b && FULL(b.b) && !s.g.has(x, y + 1, z)) { s.g.put(x, y + 1, z, up); ok = true; break; }
         }
         if (!ok) for (const c of near) {
-          const x = ux(c), z = uz(c); if (s.g.has(x, y, z) || !s.g.solid(x, y - 1, z)) continue;
+          const x = ux(c), z = uz(c); if (s.g.has(x, y, z) || !s.g.solid(x, y - 1, z) || s.air.has(y * 65536 + c)) continue;
           const b0 = components(s, room); s.g.put(x, y, z, rod ? 'lantern' : lamp); const b1 = components(s, room);
           if (b1.n > b0.n || !b1.size) { s.g.del(x, y, z); continue; }
           ok = true; break;
