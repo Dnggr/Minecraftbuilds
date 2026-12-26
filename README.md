@@ -1,6 +1,6 @@
 # Blockwright
 
-A library of 576 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. None of them is a small box: every build joins several wings or towers and stands in its own grounds, with 7 to 29 furnished rooms. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer.
+A library of 600 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. None of them is a small box: every build joins several wings or towers and stands in its own grounds, with 7 to 29 furnished rooms. On top of those, 24 one-off wonders, two per style, are sculpted by hand: a dragon on a ruined keep, a galleon, a giant mech, a floating island castle, an erupting volcano and more, all hollow and furnished. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer.
 
 ## Run it
 

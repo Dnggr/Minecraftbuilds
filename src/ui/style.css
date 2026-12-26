@@ -55,6 +55,12 @@ h1[tabindex]:focus { outline: none; }
 main > section:not(.hero) { padding-top: 84px; }
 .styles > h2 { width: min(1240px, 100% - 40px); margin: 0 auto 28px; }
 /* The renders share each style's sky colour, so the tiles need no frames. */
+.wonders > :not(.wall) { margin-left: max(20px, 50% - 620px); margin-right: 20px; }
+.wall { display: grid; grid-template-columns: repeat(4, 1fr); margin: 28px 0 30px; }
+.wall a { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 22px 20px; color: var(--ink); text-decoration: none; min-width: 0; overflow: hidden; } .wall a.dark { color: #fff; }
+.wall a:first-child { grid-area: span 2 / span 2; } .wall img { width: calc(100% + 20px); max-width: none; height: auto; margin: 14px -10px 6px; transition: transform .35s cubic-bezier(.2, .8, .3, 1); } .wall a:hover img { transform: scale(1.05); }
+.wall a:focus-visible { outline-offset: -6px; outline-color: var(--ink); } .wall a.dark:focus-visible { outline-color: #fff; }
+.wall strong { font: 600 1.5rem/1.1 'Pixelify Sans', sans-serif; font-variant-ligatures: none; } .wall a:first-child strong { font-size: 2.6rem; } .wall span { margin-top: 4px; }
 .quilt { display: grid; grid-template-columns: repeat(4, 1fr); }
 .quilt a { display: flex; flex-direction: column; padding: 0 24px 26px; color: var(--ink); text-decoration: none; min-width: 0; overflow: hidden; }
 .quilt a.dark { color: #fff; }
@@ -113,7 +119,7 @@ main > section:not(.hero) { padding-top: 84px; }
 .key { display: grid; gap: 6px; margin-top: 4px; font-size: .92rem; color: var(--soft); } .key li { display: grid; grid-template-columns: 18px 1fr; gap: 9px; align-items: start; line-height: 1.35; } .key svg { width: 18px; height: 18px; }
 .related { padding-top: 60px; } .related h2 + .cards + h2 { margin-top: 60px; }
 
-@media (max-width: 1100px) { .quilt { grid-template-columns: repeat(3, 1fr); } .cards { grid-template-columns: repeat(3, 1fr); } .filters { grid-template-columns: repeat(5, 1fr); } .find { grid-column: 1 / -1; } .how ol, .types { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 1100px) { .quilt { grid-template-columns: repeat(3, 1fr); } .wall { grid-template-columns: repeat(2, 1fr); } .cards { grid-template-columns: repeat(3, 1fr); } .filters { grid-template-columns: repeat(5, 1fr); } .find { grid-column: 1 / -1; } .how ol, .types { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; min-height: 0; } .hero-text { padding: 40px 20px 8px; } .hero-stage { height: 440px; } .hero-note { right: 20px; }
   .work { display: block; height: auto; min-height: 0; } .left { position: sticky; top: 0; z-index: 5; } .left .stage { flex: none; height: min(44svh, 420px); } .deck { padding: 8px 12px 10px; box-shadow: 0 3px 0 var(--line); } .keys { margin-top: 2px; }
@@ -121,6 +127,7 @@ main > section:not(.hero) { padding-top: 84px; }
 }
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 32px); } .top { padding: 0 8px 0 16px; } .top nav a { padding: 11px 10px; }
+  .wall a { padding: 0 14px 16px; } .wall strong { font-size: 1.3rem; } .wall a:first-child strong { font-size: 2rem; } .wall span { font-size: .93rem; }
   .quilt { grid-template-columns: 1fr 1fr; } .quilt a { padding: 0 14px 18px; } .quilt img { width: calc(100% + 28px); margin: 0 -14px; } .quilt strong { font-size: 1.35rem; } .quilt span { font-size: .93rem; }
   .cards { grid-template-columns: 1fr 1fr; gap: 24px 14px; } .card strong { font-size: 1rem; } .card-facts { font-size: .9rem; } .filters { grid-template-columns: 1fr 1fr; } main > section:not(.hero) { padding-top: 60px; }
   .how ol { gap: 24px 16px; } .types { gap: 0 20px; } .speed button { min-width: 40px; padding: 0 2px; } .keys { gap: 6px; } .keys > button { min-width: 46px; } .keys > .play { min-width: 104px; padding: 0 12px; } .tools { right: 8px; top: 8px; gap: 4px; } .tools [title^=Turn] { display: none; } .facts { grid-template-columns: 1fr 1fr; } .empty { padding: 24px; }

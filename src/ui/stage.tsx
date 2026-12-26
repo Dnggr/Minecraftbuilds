@@ -41,7 +41,7 @@ export function Stage({ m, build, player, spin, whole, onViewer, onState, onBloc
     return () => { gone = true; clearInterval(slow); onViewer?.(null); v?.dispose(); c.remove(); };
   }, [build, player]);
   return <div class={`stage ${st}`} style={{ background: styleById(m.style).sky }}>
-    <img class="poster" src={whole ? `/renders/style-${m.style}.webp` : pic(m.slug)} width={400} height={300} alt={`${m.name}, finished`} />
+    <img class="poster" src={whole ? '/renders/hero.webp' : pic(m.slug)} width={400} height={300} alt={`${m.name}, finished`} />
     <div class="host" ref={host} />
   </div>;
 }

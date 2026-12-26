@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { CATALOG, FEATURED, loadBuild } from '../engine/catalog';
+import { CATALOG, FEATURED, HERO, SHOWCASE, loadBuild } from '../engine/catalog';
 import { TYPES } from '../engine/plans';
 import { STYLES, styleById } from '../engine/styles';
 import { Player } from '../player';
 import { Stage, useBuild } from './stage';
-import { A, Card, TOTAL, num, reduced, typeOf, useTitle } from './util';
+import { A, Card, TOTAL, num, reduced, pic, typeOf, useTitle } from './util';
 
-const HERO = FEATURED[0], SHOWN = FEATURED[1];
+const SHOWN = FEATURED[1], WONDERS = CATALOG.filter((m) => m.type === 'wonder').length;
 /** The four pictures in "How a build goes" are renders of this build at these moments. */
 const MOMENTS = [
   ['foundation', 'Lay the foundation', 'Copy the outline from the layer grid. Every wall depends on this one layer.'],
@@ -46,6 +46,14 @@ export function Home() {
       <svg class="ground" viewBox="0 0 160 8" preserveAspectRatio="none" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 4h12v-1h9v1h16v1h14v-1h10v-2h13v1h11v2h17v-1h12v-1h10v1h15v-2h12v1h9V8H0z" /></svg>
     </section>
 
+    <section class="wonders" aria-labelledby="h-wonders">
+      <h2 id="h-wonders">Wonders</h2>
+      <p class="lede">{WONDERS} one-off showpieces: beasts, ships, machines and mountains. Each one is hollow, with furnished rooms inside, and is taught in small steps like everything else here.</p>
+      <div class="wall">{SHOWCASE.map((m, i) => <A key={m.slug} href={`/builds/${m.slug}`} style={{ background: styleById(m.style).sky }} class={styleById(m.style).dusk ? 'dark' : ''}>
+        <img src={i ? pic(m.slug) : '/renders/wonder-big.webp'} width={i ? 400 : 960} height={i ? 300 : 720} alt="" loading="lazy" /><strong>{m.name}</strong><span>{num(m.blocks)} blocks, {m.steps} steps</span></A>)}</div>
+      <A href="/builds?type=wonder" class="btn quiet">See all {WONDERS} wonders</A>
+    </section>
+
     <section class="styles" aria-labelledby="h-styles">
       <h2 id="h-styles">Pick a style</h2>
       <div class="quilt">{STYLES.map((st) => { return <A key={st.id} href={`/builds?style=${st.id}`} style={{ background: st.sky }} class={st.dusk ? 'dark' : ''}>
@@ -66,13 +74,13 @@ export function Home() {
 
     <section class="wrap" aria-labelledby="h-big">
       <h2 id="h-big">Big projects</h2>
-      <p class="lede">One from every style, each a different kind of building, furnished on every floor. Every one of the {TOTAL} has at least {Math.min(...CATALOG.map((m) => m.rooms))} rooms.</p>
+      <p class="lede">One from every style, each a different kind of building, furnished on every floor. None has fewer than {Math.min(...BIGGEST.map((m) => m.rooms))} rooms.</p>
       <div class="cards">{BIGGEST.map((m) => <Card key={m.slug} m={m} note={`${m.rooms} rooms, ${m.steps} steps`} />)}</div>
     </section>
   </main>;
 }
 /** One big build from every style, each a different kind of building. */
 const BIGGEST = STYLES.reduce<typeof CATALOG>((out, s) => {
-  const free = CATALOG.filter((m) => m.style === s.id && !out.some((o) => o.type === m.type));
+  const free = CATALOG.filter((m) => m.style === s.id && m.type !== 'wonder' && !out.some((o) => o.type === m.type));
   return [...out, free.reduce((a, b) => (b.blocks > a.blocks ? b : a))];
 }, []).sort((a, b) => b.blocks - a.blocks);
