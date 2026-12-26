@@ -47,11 +47,11 @@ export function patch(m: THREE.Material, u: U, depth = false) {
     if (depth) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'if (texture(uTex, vec3(vTex.xy, floor(vTex.z + 0.5))).a < 0.5) discard;');
     else {
       s.fragmentShader = s.fragmentShader
-        .replace('#include <map_fragment>', 'vec4 tx = texture(uTex, vec3(vTex.xy, floor(vTex.z + 0.5))); diffuseColor *= tx; diffuseColor.rgb *= min(vShade, 1.0);')
+        .replace('#include <map_fragment>', 'vec4 tx = texture(uTex, vec3(vTex.xy, floor(vTex.z + 0.5))); diffuseColor *= tx; diffuseColor.rgb *= min(vShade, 1.0) * (1.0 - 0.7 * step(1.5, vShade));')
         .replace('#include <emissivemap_fragment>', `
           float gl = step(1.5, vShade);
-          totalEmissiveRadiance += tx.rgb * gl * 0.85;
-          totalEmissiveRadiance += tx.rgb * vec3(1.0, 0.78, 0.5) * vLit * vLit * uGlow;
+          totalEmissiveRadiance += tx.rgb * gl * 0.78;
+          totalEmissiveRadiance += tx.rgb * vec3(1.0, 0.78, 0.5) * vLit * vLit * uGlow * (1.0 - gl);
           totalEmissiveRadiance += vec3(0.30, 0.27, 0.16) * vNew;`);
     }
   };

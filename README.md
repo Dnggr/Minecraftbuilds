@@ -1,0 +1,46 @@
+# Blockwright
+
+A library of 576 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer.
+
+## Run it
+
+```sh
+npm install
+npm run dev        # work on it
+npm run build      # type-check, bundle, and write one HTML page per build into dist/
+npm test           # checks every build, plus search, playback and storage
+npm run test:site  # uses the built site in a browser (needs Playwright)
+```
+
+## Deploy
+
+The site is static: no server, database or accounts. `vercel.json` is set up, so importing the repository into Vercel is enough. For another host, serve `dist/` with clean addresses (`/builds` serves `builds.html`) and `404.html` for unknown pages.
+
+Set `SITE_URL` (for example `https://example.com`) at build time to get absolute share links, canonical tags, a sitemap and robots.txt. On Vercel the production address is used when it is not set.
+
+## How it works
+
+| Folder | What is in it |
+| --- | --- |
+| `src/engine` | Turns a style, a building type, a variant and a seed into an ordered list of blocks. The same input always gives the same building. |
+| `src/viewer` | Draws the textures and the 3D view. |
+| `src/ui` | The pages. |
+| `src/data/catalog.json` | Name, seed and facts for every build. Buildings are generated in the browser, not downloaded. |
+| `public/renders` | Pictures of the actual builds, made by `npm run render`. |
+
+After changing anything in `src/engine`, run `npm run catalog`, then `npm run render`, then `npm test`. To see a whole style at once: `node scripts/sheet.mjs out.png gothic all`.
+
+To add a style, add an entry to `STYLES` in `src/engine/styles.ts`, pick a featured build for it in `src/engine/catalog.ts`, and run the three commands above.
+
+## What the tests hold every build to
+
+- Every block can be placed when the guide asks for it, against something already standing.
+- A player can walk from the front path into every room on every floor.
+- No floor block indoors is dark, and every room has furniture.
+- No two builds of the same style are near copies.
+
+## Credits
+
+Buildings and textures are original. Pinterest is only linked for inspiration; no pictures were copied from it.
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { CATALOG } from '../src/engine/catalog';
+import { Player, readStep } from '../src/player';
+import { BLANK, find, readQuery, writeQuery } from '../src/search';
+import { parse } from '../src/store';
+
+describe('stored data', () => {
+  it('starts clean from nothing, junk, or the wrong shape', () => {
+    for (const raw of [null, '', '{oops', '42', 'null', '[]', '{"saved":"x","step":[],"got":7,"speed":99}']) expect(parse(raw)).toEqual({ saved: [], step: {}, got: {}, speed: 1 });
+  });
+  it('keeps the good parts of a damaged record', () => {
+    expect(parse('{"saved":["a",3,"a"],"step":{"a":4,"b":-1,"c":"x"},"got":{"a":["stone",null]},"speed":2}')).toEqual({ saved: ['a'], step: { a: 4 }, got: { a: ['stone'] }, speed: 2 });
+  });
+});
+describe('step in the address', () => {
+  it('stays within the build', () => {
+    expect(readStep('?step=3', 10)).toBe(2); expect(readStep('?step=999', 10)).toBe(9); expect(readStep('?step=0', 10)).toBe(0); expect(readStep('?step=-4', 10)).toBe(0);
+    for (const s of ['', '?step=', '?step=abc', '?step=2.5', '?step=NaN']) expect(readStep(s, 10)).toBe(-1);
+  });
+});
+describe('search', () => {
+  it('finds everything with no filters, each build once', () => { const l = find(BLANK); expect(l.length).toBe(CATALOG.length); expect(new Set(l.map((m) => m.slug)).size).toBe(l.length); });
+  it('opens with a mix of styles', () => expect(new Set(find(BLANK).slice(0, 12).map((m) => m.style)).size).toBe(12));
+  it('understands the words people use', () => {
+    expect(find({ ...BLANK, q: 'viking' }).every((m) => m.style === 'nordic')).toBe(true); expect(find({ ...BLANK, q: 'church' }).every((m) => m.type === 'temple')).toBe(true);
+    expect(new Set(find({ ...BLANK, q: 'punk' }).map((m) => m.style))).toEqual(new Set(['steampunk', 'cyberpunk'])); expect(find({ ...BLANK, q: 'brutalism' }).length).toBe(48);
+    expect(find({ ...BLANK, q: 'Medieval TAVERN' }).length).toBe(3);
+  });
+  it('survives odd input', () => { expect(find({ ...BLANK, q: 'zzqx' })).toEqual([]); expect(find({ ...BLANK, q: '  (*[ ' }).length).toBe(CATALOG.length); });
+  it('ignores filters that do not exist', () => expect(readQuery('?style=klingon&type=tavern&size=9')).toEqual({ ...BLANK, type: 'tavern' }));
+  it('round trips through the address', () => { const q = { ...BLANK, q: 'oak & stone', style: 'gothic', sort: 'big' }; expect(readQuery(writeQuery(q).split('?')[1])).toEqual(q); });
+  it('sorts', () => { const l = find({ ...BLANK, sort: 'small' }).map((m) => m.blocks); expect(l).toEqual([...l].sort((a, b) => a - b)); });
+});
+describe('player', () => {
+  const steps = [{ from: 0, to: 40 }, { from: 40, to: 41 }, { from: 41, to: 400 }], run = (p: Player, secs: number) => { for (let i = 0; i < secs * 60; i++) p.tick(1 / 60); };
+  it('starts on the finished building', () => { const p = new Player(steps); expect([p.step, p.p, p.playing]).toEqual([-1, 400, false]); });
+  it('plays the whole build and stops', () => { const p = new Player(steps); p.play(); expect(p.step).toBe(0); run(p, 30); expect([p.step, p.finished, p.playing]).toEqual([-1, true, false]); });
+  it('plays one step and stops with every block landed', () => { const p = new Player(steps); p.goto(0); run(p, 10); expect([p.step, p.p, p.playing, p.fall]).toEqual([0, 40, false, 0]); });
+  it('never lifts a landed block back into the air', () => {
+    // Height of a block depends on (p - order) / fall time: that ratio may only grow.
+    const p = new Player(steps); p.goto(2, 'step'); let was = 0;
+    for (let i = 0; i < 900; i++) { p.tick(1 / 60); const age = Math.min(1, (p.p - 60) / Math.max(1, p.fall * 0.42)); if (p.p > 60) { expect(age).toBeGreaterThanOrEqual(was - 0.02); was = age; } }
+    expect(was).toBe(1);
+  });
+  it('pauses and carries on from the same block', () => { const p = new Player(steps); p.goto(2, 'all'); run(p, 3); p.pause(); const at = p.p; run(p, 2); expect(p.p).toBe(at); p.play(); run(p, 0.5); expect(p.p).toBeGreaterThan(at); expect(p.step).toBe(2); });
+  it('goes past either end safely', () => { const p = new Player(steps); p.prev(); expect(p.step).toBe(-1); p.goto(99); expect(p.step).toBe(2); p.next(); expect([p.step, p.finished]).toEqual([-1, true]); });
+});

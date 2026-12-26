@@ -1,0 +1,138 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { CATALOG, LEVELS, SIZES, findBuild, loadBuild, type BuildMeta } from '../engine/catalog';
+import { block } from '../engine/blocks';
+import { itemBlock, itemName } from '../engine/generate';
+import type { Phase } from '../engine/shell';
+import { styleById } from '../engine/styles';
+import { Player, readStep } from '../player';
+import { clearStep, get, setSpeed, setStep, toggleGot, useStore } from '../store';
+import type { Viewer } from '../viewer/viewer';
+import { BlockIcon } from './icons';
+import { NotFound } from './misc';
+import { Plan } from './plan';
+import { Stage, useBuild, type StageState } from './stage';
+import { Card, Icon, SaveButton, num, pinterest, typeOf, useTitle } from './util';
+
+const PHASE: Record<Phase, string> = { foundation: 'Foundation', walls: 'Walls', roof: 'Roof', detail: 'Outside detail', floors: 'Floors and stairs', rooms: 'Rooms', furniture: 'Furniture', lighting: 'Lighting' };
+const SPEEDS = [0.5, 1, 2, 4];
+const stacks = (id: string, n: number) => {
+  const sh = block(itemBlock(id)).shape, per = sh === 'bed' ? 1 : sh === 'sign' || sh === 'banner' ? 16 : 64;
+  if (per === 1 || n <= per) return '';
+  const full = Math.floor(n / per), rest = n % per;
+  return `${full} ${full === 1 ? 'stack' : 'stacks'}${rest ? ` and ${rest}` : ''}`;
+};
+
+export function BuildPage({ slug }: { slug: string }) {
+  const m = findBuild(slug);
+  return m ? <Guide key={slug} m={m} /> : <NotFound what="build" />;
+}
+function Guide({ m }: { m: BuildMeta }) {
+  const s = styleById(m.style), t = typeOf(m), store = useStore();
+  useTitle(`${m.name}, a ${s.name.toLowerCase()} ${t.label.toLowerCase()} in ${m.steps} steps | Blockwright`);
+  const build = useBuild(m, loadBuild), [, bump] = useState(0), [view, setView] = useState<StageState>('loading'), [roof, setRoof] = useState(false), [y, setY] = useState<number | null>(null);
+  const viewer = useRef<Viewer | null>(null), panel = useRef<HTMLDivElement>(null), work = useRef<HTMLDivElement>(null);
+  const [resume] = useState(() => get().step[m.slug] ?? 0);
+  const player = useMemo(() => {
+    if (!build) return null;
+    const p = new Player(build.steps); p.speed = get().speed;
+    const i = readStep(location.search, build.steps.length); if (i >= 0) p.goto(i, 'idle');
+    return p;
+  }, [build]);
+  useEffect(() => {
+    if (!player) return;
+    const sync = () => {
+      bump((n) => n + 1);
+      const q = player.step < 0 ? '' : `?step=${player.step + 1}`;
+      if (location.pathname === `/builds/${m.slug}` && location.search !== q) history.replaceState(history.state, '', location.pathname + q);
+      if (player.finished) setStep(m.slug, m.steps + 1); else if (player.step >= 0) setStep(m.slug, player.step + 1);
+      if (!player.playing) setY(null);
+    };
+    player.onChange = sync; sync();
+    return () => { player.onChange = undefined; };
+  }, [player]);
+  useEffect(() => {
+    if (!player) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement; if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || (e.key === ' ' && /^(BUTTON|A|SUMMARY)$/.test(el.tagName))) return;
+      if (e.key === ' ') player.toggle(); else if (e.key === 'ArrowRight') player.next(); else if (e.key === 'ArrowLeft') player.prev(); else return;
+      e.preventDefault();
+    };
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+  }, [player]);
+  const step = player?.step ?? -1, info = build && step >= 0 ? build.steps[step] : null;
+  // Steps differ in length, so bring the panel back to its top when the step changes.
+  const from = useRef(step);
+  useEffect(() => {
+    if (from.current === step) return; from.current = step;
+    panel.current?.scrollTo(0, 0);
+    // On a phone the page itself scrolls. Leave it alone while the whole build plays.
+    const top = work.current!.offsetTop; if (player?.mode !== 'all' && scrollY > top && matchMedia('(max-width: 900px)').matches) scrollTo(0, top);
+  }, [step]);
+  useEffect(() => { if (info?.cut != null) setRoof(false); viewer.current?.setRoofOff(roof && info?.cut == null); }, [roof, step]);
+  const start = (i: number, mode: 'all' | 'step' = 'all') => { player?.goto(i, mode); };
+  const seg = (i: number) => (step < 0 ? '' : i < step ? 'done' : i === step ? 'now' : '');
+  const got = store.got[m.slug] ?? [];
+  return <main id="main" class="guide">
+    <div class="work" ref={work}>
+      <div class="left" style={{ background: s.sky }}>
+        <Stage m={m} build={build} player={player} onState={setView} onViewer={(v) => { viewer.current = v; }} onBlock={(o) => { if (player?.playing && build) setY(build.cells[o].y); }} />
+        {view === 'failed' && <p class="nogl">Your browser cannot show the 3D model. The written steps and the layer grids still have everything you need.</p>}
+        {view !== 'failed' && <div class="tools" role="group" aria-label="View">
+          <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => viewer.current?.zoom(0.75)}><Icon n="plus" /></button>
+          <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => viewer.current?.zoom(1.33)}><Icon n="minus" /></button>
+          <button type="button" aria-label="Turn left" title="Turn left" onClick={() => viewer.current?.turn(Math.PI / 4)}><Icon n="left" /></button>
+          <button type="button" aria-label="Turn right" title="Turn right" onClick={() => viewer.current?.turn(-Math.PI / 4)}><Icon n="right" /></button>
+          <button type="button" aria-label="Reset the view" title="Reset the view" onClick={() => viewer.current?.resetView()}><Icon n="reset" /></button>
+          {!info && <button type="button" class="wide" aria-pressed={roof} onClick={() => setRoof(!roof)}><Icon n="roof" />{roof ? 'Roof on' : 'Look inside'}</button>}
+        </div>}
+        <div class="deck">
+          <div class="line" role="group" aria-label="Steps">{(build?.steps ?? Array.from({ length: m.steps }, () => null)).map((st, i) => <button key={i} type="button" class={`${st?.phase ?? ''} ${seg(i)}`} disabled={!player} aria-label={st ? `Step ${i + 1}: ${st.title}` : `Step ${i + 1}`} aria-current={i === step ? 'step' : undefined} title={st ? `${i + 1}. ${st.title}` : ''} onClick={() => start(i, 'step')} />)}</div>
+          <div class="keys">
+            <button type="button" aria-label="Previous step" disabled={!player || step < 0} onClick={() => player!.prev()}><Icon n="prev" /></button>
+            <button type="button" class="play" disabled={!player} onClick={() => player!.toggle()}><Icon n={player?.playing ? 'pause' : 'play'} />{player?.playing ? 'Pause' : step < 0 ? 'Play' : 'Play on'}</button>
+            <button type="button" aria-label="Next step" disabled={!player} onClick={() => (step < 0 ? start(0, 'step') : player!.next())}><Icon n="next" /></button>
+            <div class="speed" role="group" aria-label="Speed">{SPEEDS.map((v) => <button key={v} type="button" aria-pressed={store.speed === v} aria-label={`${v} times speed`} onClick={() => { setSpeed(v); if (player) player.speed = v; }}>{v}×</button>)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" ref={panel}>
+        {info && build ? <div class="step" key={step}>
+          <button type="button" class="link" onClick={() => player!.overview()}>Back to {m.name}</button>
+          <p class={`phase ${info.phase}`}><i />{PHASE[info.phase]}, step {step + 1} of {build.steps.length}</p>
+          <h1>{info.title}</h1>
+          <p class="say">{info.text}</p>
+          {info.tip && <p class="tip">{info.tip}</p>}
+          <h2>Blocks for this step</h2>
+          <ul class="needs">{info.needs.map(([id, n]) => <li key={id}><BlockIcon id={id} /><b>{num(n)}</b><span>{itemName(id)}</span></li>)}</ul>
+          <Plan build={build} step={step} follow={player!.playing ? y : null} />
+          <div class="row"><button type="button" class="btn quiet" onClick={() => start(step, 'step')}>Replay this step</button><button type="button" class="btn" onClick={() => player!.next()}>{step === build.steps.length - 1 ? 'Finish' : 'Next step'}</button></div>
+        </div> : <div class="over">
+          {player?.finished && <p class="finished" role="status">Finished. Every block is in place, inside and out.</p>}
+          <h1>{m.name}</h1>
+          <p class="say">A {SIZES[m.size].toLowerCase()} {s.name.toLowerCase()} {t.label.toLowerCase()} with {m.floors === 1 ? 'one floor' : `${m.floors} floors`} and {m.rooms} furnished {m.rooms === 1 ? 'room' : 'rooms'}. {s.blurb}</p>
+          <div class="row"><button type="button" class="btn" disabled={!player} onClick={() => start(resume > 0 && resume <= m.steps && !player?.finished ? resume - 1 : 0, 'step')}>{resume > 0 && resume <= m.steps && !player?.finished ? `Continue at step ${resume}` : player?.finished ? 'Build it again' : 'Start building'}</button><SaveButton m={m} wide />
+            {resume > 0 && resume <= m.steps && !player?.finished && <button type="button" class="link" onClick={() => { clearStep(m.slug); start(0, 'step'); }}>Start over</button>}</div>
+          <dl class="facts"><div><dt>Level</dt><dd>{LEVELS[m.level]}</dd></div><div><dt>Blocks</dt><dd>{num(m.blocks)}</dd></div><div><dt>Plot</dt><dd>{m.w} by {m.d}</dd></div><div><dt>Height</dt><dd>{m.h}</dd></div></dl>
+          <h2>Steps</h2>
+          <ol class="steps">{(build?.steps ?? []).map((st, i) => <li key={i} class={st.phase}><button type="button" onClick={() => start(i, 'step')}><i />{st.title}</button></li>)}</ol>
+          <h2>Everything you need</h2>
+          <p class="hint">Tick blocks off as you collect them.{got.length > 0 && build && ` ${build.materials.filter(([id]) => got.includes(id)).length} of ${build.materials.length} collected.`}</p>
+          <ul class="mats">{(build?.materials ?? []).map(([id, n]) => <li key={id}><label><input type="checkbox" checked={got.includes(id)} onChange={() => toggleGot(m.slug, id)} /><BlockIcon id={id} /><span>{itemName(id)}</span><b>{num(n)}</b><small>{stacks(id, n)}</small></label></li>)}</ul>
+          <p class="hint">Want more ideas? <a href={pinterest(s.name, t.label)} target="_blank" rel="noopener">See {s.name.toLowerCase()} {t.plural.toLowerCase()} on Pinterest</a></p>
+        </div>}
+      </div>
+    </div>
+    <Related m={m} />
+  </main>;
+}
+function Related({ m }: { m: BuildMeta }) {
+  const s = styleById(m.style), t = typeOf(m), i = CATALOG.indexOf(m);
+  const turn = <T,>(l: T[], by: number) => l.map((_, k) => l[(k * by + i) % l.length]).slice(0, 4);
+  const same = turn(CATALOG.filter((o) => o.style === m.style && o.type !== m.type), 7), kind = turn(CATALOG.filter((o) => o.type === m.type && o.style !== m.style), 4);
+  return <div class="wrap related">
+    <h2>More {s.name.toLowerCase()} builds</h2><div class="cards">{same.map((o) => <Card key={o.slug} m={o} />)}</div>
+    <h2>{t.plural} in other styles</h2><div class="cards">{kind.map((o) => <Card key={o.slug} m={o} />)}</div>
+  </div>;
+}

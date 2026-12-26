@@ -1,7 +1,6 @@
 // Contact sheet for checking builds by eye: node scripts/sheet.mjs out.png style[,style] [type,type] [out|in]
-import { createRequire } from 'node:module';
 import { createServer } from 'vite';
-const { chromium } = createRequire(import.meta.url)(process.env.PW || 'playwright');
+import { chromium } from './pw.mjs';
 const [, , out, styles, types, mode = 'out', vs = '0,1,2'] = process.argv;
 const T = ['cottage', 'house', 'manor', 'tower', 'shop', 'tavern', 'smithy', 'library', 'temple', 'castle', 'barn', 'greenhouse', 'warehouse', 'lighthouse', 'apartments', 'mill'];
 const srv = await createServer({ server: { port: 0 }, logLevel: 'error' }); await srv.listen();

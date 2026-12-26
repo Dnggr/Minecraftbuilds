@@ -7,7 +7,7 @@ import { buildMeshes, textureArray, uniforms } from './mesh';
 import { TEX_INDEX, averageColour } from './textures';
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-export interface ViewOpts { still?: boolean; reducedMotion?: boolean; spin?: boolean }
+export interface ViewOpts { still?: boolean; reducedMotion?: boolean; spin?: boolean; /** Keep the whole plot in view, not just the building. */ whole?: boolean }
 
 export class Viewer {
   private r: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(32, 1, 0.5, 600);
@@ -80,6 +80,7 @@ export class Viewer {
       const grow = Math.max(0, 11 - (hi[0] - lo[0]), 11 - (hi[2] - lo[2])) / 2; lo[0] -= grow; hi[0] += grow; lo[2] -= grow; hi[2] += grow;
       el = 0.98; az = 0.42; k = 0.98;
     } else if (step !== null && st && (st.phase === 'foundation')) { hi[1] = 4; el = 0.62; }
+    if (this.opts.whole && !st?.cut) { const { min } = this.build; lo = [min[0] - 3, -2, min[2] - 3]; hi = [max[0] + 4, max[1] + 1, max[2] + 4]; }
     const t = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     // Fit the eight corners of the box into the view, whatever its shape.
@@ -107,10 +108,11 @@ export class Viewer {
   finish() { this.u.uP.value = this.build.cells.length + 9999; this.dirty = true; this.r.shadowMap.needsUpdate = true; }
 
   /** Which step is on screen: moves the camera and lifts the roof when the work is inside. */
-  setStep(i: number | null) {
+  setStep(i: number | null, now = false) {
     const n = i ?? -1; if (n === this.shownStep) return;
     this.shownStep = n;
     this.applyCut();
+    if (now) { this.u.uLift.value = this.lift.to; this.lift.t = 1; this.snap(); return; }
     if (!this.held) this.glide(...this.pose(i));
   }
   setRoofOff(on: boolean) { this.roofOff = on; this.applyCut(); }
