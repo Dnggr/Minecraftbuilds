@@ -63,12 +63,12 @@ export function Home() {
       <ul class="types">{TYPES.map((t) => <li key={t.id}><A href={`/builds?type=${t.id}`}>{t.plural}</A> <span>{CATALOG.filter((m) => m.type === t.id).length}</span></li>)}</ul>
     </section>
 
-    <section class="wrap" aria-labelledby="h-first">
-      <h2 id="h-first">Good first builds</h2>
-      <p class="lede">The smallest build in eight of the styles. Start with one of these if you are new to building.</p>
-      <div class="cards">{FIRST.map((m) => <Card key={m.slug} m={m} note={`${m.steps} steps`} />)}</div>
+    <section class="wrap" aria-labelledby="h-big">
+      <h2 id="h-big">The biggest projects</h2>
+      <p class="lede">The largest build in each style: walled castles, tower blocks and grand halls, furnished on every floor. {CATALOG.length - BIGGEST.length} more in the library, down to {num(Math.min(...CATALOG.map((m) => m.blocks)))} blocks.</p>
+      <div class="cards">{BIGGEST.map((m) => <Card key={m.slug} m={m} note={`${m.rooms} rooms, ${m.steps} steps`} />)}</div>
     </section>
   </main>;
 }
-/** The smallest build of eight different styles. */
-const FIRST = ['medieval', 'nordic', 'japanese', 'desert', 'tropical', 'modern', 'fantasy', 'classical'].map((s) => CATALOG.filter((m) => m.style === s && m.level === 0).sort((a, b) => a.blocks - b.blocks)[0]).filter(Boolean);
+/** The largest build of each style. */
+const BIGGEST = STYLES.map((s) => CATALOG.filter((m) => m.style === s.id).reduce((a, b) => (b.blocks > a.blocks ? b : a))).sort((a, b) => b.blocks - a.blocks);

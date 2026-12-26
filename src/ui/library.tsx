@@ -8,7 +8,7 @@ import { A, Card, Icon, go, num, pinterest, useTitle } from './util';
 const PAGE = 48, shownFor = new Map<string, number>();
 export function Library({ url }: { url: string }) {
   const q = readQuery(url.split('?')[1] ?? ''), list = find(q), key = writeQuery(q);
-  const [n, setN] = useState(shownFor.get(key) ?? PAGE), last = useRef(key);
+  const [n, setN] = useState(shownFor.get(key) ?? (typeof history === 'undefined' ? PAGE : history.state?.shown ?? PAGE)), last = useRef(key);
   if (last.current !== key) { last.current = key; const k = shownFor.get(key) ?? PAGE; if (k !== n) setN(k); }
   const [text, setText] = useState(q.q);
   useEffect(() => { if (q.q !== text.trim()) setText(q.q); }, [q.q]);
@@ -16,7 +16,7 @@ export function Library({ url }: { url: string }) {
   const st = q.style ? styleById(q.style) : null, ty = TYPES.find((t) => t.id === q.type);
   const heading = st || ty ? `${st ? st.name + ' ' : ''}${ty ? (st ? ty.plural.toLowerCase() : ty.plural) : 'builds'}` : 'All builds';
   useTitle(`${heading} | Blockwright`);
-  const more = () => { const k = n + PAGE; shownFor.set(key, k); setN(k); };
+  const more = () => { const k = n + PAGE; shownFor.set(key, k); history.replaceState({ ...history.state, shown: k }, ''); setN(k); };
   const pick = (label: string, k: keyof Query, all: string, opts: [string, string][]) => <label class="pick"><span>{label}</span><select value={q[k]} onChange={(e) => set({ [k]: e.currentTarget.value })}><option value="">{all}</option>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
   const filtered = !!(q.q || q.style || q.type || q.size || q.level);
   return <main id="main" class="wrap library">

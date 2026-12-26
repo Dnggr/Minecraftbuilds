@@ -20,7 +20,7 @@ export function writeQuery(q: Query): string {
 }
 /** Words people type that are not in any build's name. */
 const ALSO: Record<string, string> = {
-  cottage: 'small home hut starter', house: 'home family', manor: 'mansion villa estate home', tower: 'lookout skyscraper', shop: 'store market', tavern: 'inn pub bar restaurant', smithy: 'blacksmith forge workshop',
+  cottage: 'cottage home family farmhouse chalet', house: 'house home mansion', manor: 'mansion estate palace home hall', tower: 'lookout skyscraper', shop: 'store market', tavern: 'inn pub bar restaurant', smithy: 'blacksmith forge workshop',
   library: 'books enchanting school', temple: 'church cathedral shrine chapel', castle: 'fort fortress keep palace', barn: 'farm stable animals', greenhouse: 'garden farm plants conservatory', warehouse: 'storage factory hall',
   lighthouse: 'beacon tower coast', apartments: 'flats skyscraper city homes', mill: 'windmill watermill farm',
 };

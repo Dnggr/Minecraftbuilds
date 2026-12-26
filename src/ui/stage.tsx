@@ -22,7 +22,6 @@ export function Stage({ m, build, player, spin, whole, onViewer, onState, onBloc
       if (gone) return;
       host.current!.append(c);
       try { v = new Viewer(c, build, { reducedMotion: reduced(), spin: spin && !reduced(), whole }); } catch (e) { console.warn('3D view unavailable:', e); c.remove(); say('failed'); return; }
-      c.addEventListener('webglcontextlost', (e) => { if (!gone) { e.preventDefault(); say('failed'); } });
       let shown: number | null = null, at = -1;
       const sync = () => {
         if (player.step !== shown) { const first = shown === null; shown = player.step; v!.setStep(shown < 0 ? null : shown, first); }
@@ -32,6 +31,9 @@ export function Stage({ m, build, player, spin, whole, onViewer, onState, onBloc
       };
       // Buttons move the player between frames, so compare rather than trust tick alone.
       v.onFrame = (dt) => { if (player.tick(dt) || shown !== player.step || at !== player.p) sync(); };
+      // The browser may take the graphics card away and give it back later. Show the picture meanwhile.
+      c.addEventListener('webglcontextlost', (e) => { if (!gone) { e.preventDefault(); say('failed'); } });
+      c.addEventListener('webglcontextrestored', () => { if (!gone) { v!.resize(); sync(); say('ready'); } });
       sync(); onViewer?.(v); say('ready');
     }, () => say('failed'));
     // Without a 3D view nothing calls tick, so a slow timer keeps the written steps moving.

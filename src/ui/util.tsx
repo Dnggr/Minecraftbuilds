@@ -14,16 +14,23 @@ export const pinterest = (...words: string[]) => `https://www.pinterest.com/sear
 // ---- Addresses ----
 const listeners = new Set<() => void>();
 const ping = () => listeners.forEach((f) => f());
+/** Moves the keyboard and screen reader to the heading of what just appeared. */
+export function focusTitle(root: ParentNode = document) { const h = root.querySelector<HTMLElement>('main h1, .step h1, .over h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+const later = (f: () => void) => requestAnimationFrame(() => requestAnimationFrame(f));
 export function go(url: string, replace = false) {
   if (replace) history.replaceState(history.state, '', url);
   else { history.replaceState({ ...history.state, y: scrollY }, ''); history.pushState({}, '', url); }
   ping();
-  if (!replace) scrollTo(0, 0);
+  if (!replace) { scrollTo(0, 0); later(() => focusTitle()); }
 }
 if (typeof window !== 'undefined') {
   history.scrollRestoration = 'manual';
-  addEventListener('popstate', () => { const y = history.state?.y ?? 0; ping(); requestAnimationFrame(() => requestAnimationFrame(() => scrollTo(0, y))); });
+  addEventListener('popstate', () => { const y = history.state?.y ?? 0; ping(); later(() => { scrollTo(0, y); focusTitle(); }); });
   addEventListener('pagehide', () => history.replaceState({ ...history.state, y: scrollY }, ''));
+  // After a reload, or on the way back from another site: wait until the page is long enough, then return to the same place.
+  const y = history.state?.y ?? 0; let tries = 0;
+  const back = () => { if (scrollY > 0) return; if (document.documentElement.scrollHeight >= y + innerHeight || ++tries > 120) scrollTo(0, y); else requestAnimationFrame(back); };
+  if (y > 0) later(back);
 }
 export function useUrl() {
   const read = () => location.pathname + location.search, [url, set] = useState(read);

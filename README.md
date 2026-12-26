@@ -1,6 +1,6 @@
 # Blockwright
 
-A library of 576 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer.
+A library of 576 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. None of them is a small box: every build joins several wings or towers and stands in its own grounds, with 7 to 29 furnished rooms. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer.
 
 ## Run it
 
@@ -28,7 +28,7 @@ Set `SITE_URL` (for example `https://example.com`) at build time to get absolute
 | `src/data/catalog.json` | Name, seed and facts for every build. Buildings are generated in the browser, not downloaded. |
 | `public/renders` | Pictures of the actual builds, made by `npm run render`. |
 
-After changing anything in `src/engine`, run `npm run catalog`, then `npm run render`, then `npm test`. To see a whole style at once: `node scripts/sheet.mjs out.png gothic all`.
+After changing anything in `src/engine`, run `npm run catalog`, then `npm run render`, then `npm test`. `npm run catalog` tries another seed for any build that breaks one of the rules below, so expect a few names to change. To see a whole style at once: `node scripts/sheet.mjs out.png gothic all`.
 
 To add a style, add an entry to `STYLES` in `src/engine/styles.ts`, pick a featured build for it in `src/engine/catalog.ts`, and run the three commands above.
 
@@ -37,6 +37,7 @@ To add a style, add an entry to `STYLES` in `src/engine/styles.ts`, pick a featu
 - Every block can be placed when the guide asks for it, against something already standing.
 - A player can walk from the front path into every room on every floor.
 - No floor block indoors is dark, and every room has furniture.
+- The written instruction for a step names only blocks that step really uses.
 - No two builds of the same style are near copies.
 
 ## Credits
