@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CATALOG, FEATURED, loadBuild } from '../engine/catalog';
 import { TYPES } from '../engine/plans';
 import { STYLES, styleById } from '../engine/styles';
@@ -19,15 +19,15 @@ export function Home() {
   useTitle(`Blockwright: ${TOTAL} Minecraft builds, step by step`);
   const build = useBuild(HERO, loadBuild), [, bump] = useState(0);
   const player = useMemo(() => (build ? new Player(build.steps) : null), [build]);
+  const timer = useRef(0), from = (ms: number) => { clearTimeout(timer.current); timer.current = window.setTimeout(() => player?.goto(0, 'all'), ms); };
   useEffect(() => {
     if (!player) return;
     player.speed = 2; player.onChange = () => {
       bump((n) => n + 1);
       // Stand finished for a while, then start over.
-      if (player.finished) { clearTimeout(t); t = window.setTimeout(() => player.goto(0, 'all'), 6000); }
+      if (player.finished) from(6000);
     };
-    let t = 0; if (!reduced()) player.goto(0, 'all');
-    return () => { clearTimeout(t); player.onChange = undefined; };
+    return () => { clearTimeout(timer.current); player.onChange = undefined; };
   }, [player]);
   const s = player && player.step >= 0 ? build!.steps[player.step] : null;
   return <main id="main">
@@ -38,9 +38,10 @@ export function Home() {
         <div class="row"><A href="/builds" class="btn">Browse all builds</A><A href={`/builds/${HERO.slug}`} class="btn quiet">Build this {typeOf(HERO).label.toLowerCase()}</A></div>
       </div>
       <div class="hero-stage">
-        <Stage m={HERO} build={build} player={player} spin whole />
+        {/* Once it is drawn, show what it is all for, then build it. */}
+        <Stage m={HERO} build={build} player={player} spin whole onState={(st) => { if (st !== 'loading' && !reduced() && player && !player.playing) from(5000); }} />
         <div class="hero-note"><b>{HERO.name}</b><span>{s ? `Step ${player!.step + 1} of ${HERO.steps}: ${s.title}` : `${HERO.steps} steps, ${num(HERO.blocks)} blocks`}</span>
-          {!reduced() && player && <button type="button" onClick={() => player.toggle()}>{player.playing ? 'Pause' : 'Play'}</button>}</div>
+          {!reduced() && player && <button type="button" onClick={() => { clearTimeout(timer.current); player.toggle(); }}>{player.playing ? 'Pause' : 'Play'}</button>}</div>
       </div>
       <svg class="ground" viewBox="0 0 160 8" preserveAspectRatio="none" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 4h12v-1h9v1h16v1h14v-1h10v-2h13v1h11v2h17v-1h12v-1h10v1h15v-2h12v1h9V8H0z" /></svg>
     </section>
@@ -64,11 +65,14 @@ export function Home() {
     </section>
 
     <section class="wrap" aria-labelledby="h-big">
-      <h2 id="h-big">The biggest projects</h2>
-      <p class="lede">The largest build in each style: walled castles, tower blocks and grand halls, furnished on every floor. {CATALOG.length - BIGGEST.length} more in the library, down to {num(Math.min(...CATALOG.map((m) => m.blocks)))} blocks.</p>
+      <h2 id="h-big">Big projects</h2>
+      <p class="lede">One from every style, each a different kind of building, furnished on every floor. Every one of the {TOTAL} has at least {Math.min(...CATALOG.map((m) => m.rooms))} rooms.</p>
       <div class="cards">{BIGGEST.map((m) => <Card key={m.slug} m={m} note={`${m.rooms} rooms, ${m.steps} steps`} />)}</div>
     </section>
   </main>;
 }
-/** The largest build of each style. */
-const BIGGEST = STYLES.map((s) => CATALOG.filter((m) => m.style === s.id).reduce((a, b) => (b.blocks > a.blocks ? b : a))).sort((a, b) => b.blocks - a.blocks);
+/** One big build from every style, each a different kind of building. */
+const BIGGEST = STYLES.reduce<typeof CATALOG>((out, s) => {
+  const free = CATALOG.filter((m) => m.style === s.id && !out.some((o) => o.type === m.type));
+  return [...out, free.reduce((a, b) => (b.blocks > a.blocks ? b : a))];
+}, []).sort((a, b) => b.blocks - a.blocks);

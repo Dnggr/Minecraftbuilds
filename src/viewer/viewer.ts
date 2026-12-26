@@ -79,7 +79,13 @@ export class Viewer {
       hi[1] = Math.min(hi[1], st.cut); lo[1] = Math.min(lo[1], hi[1]);
       const grow = Math.max(0, 11 - (hi[0] - lo[0]), 11 - (hi[2] - lo[2])) / 2; lo[0] -= grow; hi[0] += grow; lo[2] -= grow; hi[2] += grow;
       el = 0.98; az = 0.42; k = 0.98;
-    } else if (step !== null && st && (st.phase === 'foundation')) { hi[1] = 4; el = 0.62; }
+    } else if (st && !this.opts.whole) {
+      // Follow the work up: the frame grows as the building does, and opens to the whole plot for walls, paths and gardens.
+      hi[1] = Math.min(max[1], cells.slice(0, st.to).reduce((a, c) => Math.max(a, c.y), 0)) + 2;
+      if (st.phase === 'foundation') { hi[1] = 4; el = 0.62; }
+    }
+    const mine = st && st.cut === null ? cells.slice(st.from, st.to) : [];
+    const plot = this.opts.whole || mine.filter((c) => c.x < x0 - 2 || c.x > x1 + 2 || c.z < z0 - 2 || c.z > z1 + 3).length > mine.length / 3;
     const t = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     // Fit the eight corners of the box into the view, whatever its shape.
@@ -88,7 +94,7 @@ export class Viewer {
     for (let i = 0; i < 8; i++) { const v = new THREE.Vector3(i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]).sub(t), z = v.dot(dir); dist = Math.max(dist, z + Math.abs(v.dot(right)) / th, z + Math.abs(v.dot(up)) / tv); }
     if (st && st.cut !== null) return [t.clone().addScaledVector(dir, dist * 1.07 * k), t];
     // A box is a poor guess for a building with spires, so close in on the blocks themselves: find where they land on screen, centre that, and move to where it just fits.
-    const far = this.opts.whole ? 99 : 1, pts = cells.filter((c) => c.x >= x0 - far && c.x <= x1 + far && c.z >= z0 - far && c.z <= z1 + far + 1 && c.y < hi[1]).map((c) => new THREE.Vector3(c.x + 0.5, c.y + 0.5, c.z + 0.5)), v = new THREE.Vector3();
+    const far = plot ? 99 : 1, pts = (st && !this.opts.whole ? cells.slice(0, st.to) : cells).filter((c) => c.x >= x0 - far && c.x <= x1 + far && c.z >= z0 - far && c.z <= z1 + far + 1 && c.y < hi[1]).map((c) => new THREE.Vector3(c.x + 0.5, c.y + 0.5, c.z + 0.5)), v = new THREE.Vector3();
     for (let i = 0; i < 6 && pts.length; i++) {
       let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
       for (const q of pts) { v.subVectors(q, t); const z = Math.max(1, dist - v.dot(dir)), x = v.dot(right) / z, y = v.dot(up) / z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }

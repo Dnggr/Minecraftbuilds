@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { CATALOG, LEVELS } from '../src/engine/catalog';
 import { TYPES } from '../src/engine/plans';
-import { STYLES, styleById } from '../src/engine/styles';
+import { STYLES, styleById, inText } from '../src/engine/styles';
 
 /** One HTML file per page, so links shared elsewhere show the right title and picture, and search engines have something to read. */
 const base = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/$/, '');
@@ -15,7 +15,7 @@ function page(file: string, path: string | null, title: string, about: string, i
 mkdirSync('dist/builds', { recursive: true });
 const cover = `/renders/${CATALOG[0].slug}.webp`, n = CATALOG.length;
 for (const m of CATALOG) {
-  const s = styleById(m.style), t = TYPES.find((x) => x.id === m.type)!, kind = `${s.name.toLowerCase()} ${t.label.toLowerCase()}`;
+  const s = styleById(m.style), t = TYPES.find((x) => x.id === m.type)!, kind = `${inText(s)} ${t.label.toLowerCase()}`;
   const about = `Build ${m.name}, a ${kind} for Minecraft, in ${m.steps} animated steps. ${m.blocks.toLocaleString('en-US')} blocks on a ${m.w} by ${m.d} plot, furnished inside. Level: ${LEVELS[m.level].toLowerCase()}.`;
   page(`builds/${m.slug}.html`, `/builds/${m.slug}`, `${m.name}, a ${kind} in ${m.steps} steps | Blockwright`, about, `/renders/${m.slug}.webp`, `<main class="wrap"><h1>${esc(m.name)}</h1><p>${esc(about)}</p><img src="/renders/${m.slug}.webp" width="400" height="300" alt="${esc(m.name)}"></main>`);
 }

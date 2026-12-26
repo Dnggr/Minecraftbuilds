@@ -3,7 +3,7 @@ import { CATALOG, LEVELS, SIZES, findBuild, loadBuild, type BuildMeta } from '..
 import { block } from '../engine/blocks';
 import { itemBlock, itemName, type Build } from '../engine/generate';
 import type { Phase } from '../engine/shell';
-import { styleById } from '../engine/styles';
+import { styleById, inText } from '../engine/styles';
 import { Player, readStep } from '../player';
 import { clearStep, get, setSpeed, setStep, toggleGot, useStore } from '../store';
 import type { Viewer } from '../viewer/viewer';
@@ -28,7 +28,7 @@ export function BuildPage({ slug }: { slug: string }) {
 }
 function Guide({ m }: { m: BuildMeta }) {
   const s = styleById(m.style), t = typeOf(m), store = useStore();
-  useTitle(`${m.name}, a ${s.name.toLowerCase()} ${t.label.toLowerCase()} in ${m.steps} steps | Blockwright`);
+  useTitle(`${m.name}, a ${inText(s)} ${t.label.toLowerCase()} in ${m.steps} steps | Blockwright`);
   const build = useBuild(m, loadBuild), [, bump] = useState(0), [view, setView] = useState<StageState>('loading'), [roof, setRoof] = useState(false), [y, setY] = useState<number | null>(null);
   const viewer = useRef<Viewer | null>(null), panel = useRef<HTMLDivElement>(null), work = useRef<HTMLDivElement>(null);
   const player = useMemo(() => {
@@ -102,7 +102,7 @@ function Guide({ m }: { m: BuildMeta }) {
 
       <div class="panel" ref={panel}>
         <p class="sr" aria-live="polite">{info && build ? `Step ${step + 1} of ${build.steps.length}: ${info.title}` : ''}</p>
-        {info && build ? <div class="step">
+        {info && build ? <div class="step" key="step">
           <button type="button" class="link" onClick={() => player!.overview()}>Back to {m.name}</button>
           <p class={`phase ${info.phase}`}><i />{PHASE[info.phase]}, step {step + 1} of {build.steps.length}</p>
           <h1>{info.title}</h1>
@@ -112,10 +112,10 @@ function Guide({ m }: { m: BuildMeta }) {
           <ul class="needs">{info.needs.map(([id, n]) => <li key={id}><BlockIcon id={id} /><b>{num(n)}</b><span>{itemName(id)}</span></li>)}</ul>
           <Plan build={build} step={step} follow={player!.playing ? y : null} />
           <div class="row"><button type="button" class="btn quiet" onClick={() => start(step, 'step')}>Replay this step</button><button type="button" class="btn" onClick={() => player!.next()}>{step === build.steps.length - 1 ? 'Finish' : 'Next step'}</button></div>
-        </div> : <div class="over">
+        </div> : <div class="over" key="over">
           {player?.finished && <p class="finished" role="status">Finished. Every block is in place, inside and out.</p>}
           <h1>{m.name}</h1>
-          <p class="say">A {SIZES[m.size].toLowerCase()} {s.name.toLowerCase()} {t.label.toLowerCase()} with {m.floors === 1 ? 'one floor' : `${m.floors} floors`} and {m.rooms} furnished {m.rooms === 1 ? 'room' : 'rooms'}. {s.blurb}</p>
+          <p class="say">A {SIZES[m.size].toLowerCase()} {inText(s)} {t.label.toLowerCase()} with {m.floors === 1 ? 'one floor' : `${m.floors} floors`} and {m.rooms} furnished {m.rooms === 1 ? 'room' : 'rooms'}. {s.blurb}</p>
           <div class="row"><button type="button" class="btn" disabled={!player} onClick={() => start(going ? resume - 1 : 0, 'step')}>{going ? `Continue at step ${resume}` : player?.finished ? 'Build it again' : 'Start building'}</button><SaveButton m={m} wide />
             {going && <button type="button" class="link" onClick={() => { clearStep(m.slug); start(0, 'step'); }}>Start over</button>}</div>
           <dl class="facts"><div><dt>Level</dt><dd>{LEVELS[m.level]}</dd></div><div><dt>Blocks</dt><dd>{num(m.blocks)}</dd></div><div><dt>Plot</dt><dd>{m.w} by {m.d}</dd></div><div><dt>Height</dt><dd>{m.h}</dd></div></dl>
@@ -124,7 +124,7 @@ function Guide({ m }: { m: BuildMeta }) {
           <h2>Everything you need</h2>
           <p class="hint">Tick blocks off as you collect them.{got.length > 0 && build && ` ${build.materials.filter(([id]) => got.includes(id)).length} of ${build.materials.length} collected.`}</p>
           <ul class="mats">{(build?.materials ?? []).map(([id, n]) => <li key={id}><label><input type="checkbox" checked={got.includes(id)} onChange={() => toggleGot(m.slug, id)} /><BlockIcon id={id} /><span>{itemName(id)}</span><b>{num(n)}</b><small>{stacks(id, n)}</small></label></li>)}</ul>
-          <p class="hint">Want more ideas? <a href={pinterest(s.name, t.label)} target="_blank" rel="noopener">See {s.name.toLowerCase()} {t.plural.toLowerCase()} on Pinterest</a></p>
+          <p class="hint">Want more ideas? <a href={pinterest(s.name, t.label)} target="_blank" rel="noopener">See {inText(s)} {t.plural.toLowerCase()} on Pinterest</a></p>
         </div>}
       </div>
     </div>
@@ -149,7 +149,7 @@ function Related({ m }: { m: BuildMeta }) {
   const turn = <T,>(l: T[], by: number) => l.map((_, k) => l[(k * by + i) % l.length]).slice(0, 4);
   const same = turn(CATALOG.filter((o) => o.style === m.style && o.type !== m.type), 7), kind = turn(CATALOG.filter((o) => o.type === m.type && o.style !== m.style), 4);
   return <div class="wrap related">
-    <h2>More {s.name.toLowerCase()} builds</h2><div class="cards">{same.map((o) => <Card key={o.slug} m={o} />)}</div>
+    <h2>More {inText(s)} builds</h2><div class="cards">{same.map((o) => <Card key={o.slug} m={o} />)}</div>
     <h2>{t.plural} in other styles</h2><div class="cards">{kind.map((o) => <Card key={o.slug} m={o} />)}</div>
   </div>;
 }

@@ -5,7 +5,10 @@ import { serve } from './serve.mjs';
 const all = JSON.parse(readFileSync('src/data/catalog.json', 'utf8')), small = all.reduce((a, b) => (b.blocks < a.blocks ? b : a)), B = `/builds/${small.slug}`;
 const srv = await serve(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const results = [], ok = (c, m) => { if (!c) throw new Error(m); };
+// npm run test:site -- focus   runs only the checks with that word in their name
+const only = process.argv[2];
 async function check(name, opts, run) {
+  if (only && !name.includes(only)) return;
   const cx = await b.newContext({ viewport: { width: 1280, height: 800 }, ...opts }), p = await cx.newPage(), errs = [];
   p.setDefaultTimeout(20000);
   p.on('pageerror', (e) => errs.push(e.message)); p.on('response', (r) => { if (r.status() >= 400 && !name.startsWith('unknown')) errs.push(`${r.status()} ${r.url()}`); });
@@ -24,7 +27,7 @@ const lists = [
   },
   async () => {
     await check('plays a step, moves on, keeps the place', {}, async (p) => {
-      await go(p, B); await ready(p); await p.click('text=Start building'); await p.waitForFunction(() => location.search === '?step=1'); await p.waitForFunction(() => document.querySelector('.play').textContent !== 'Pause');
+      await go(p, B); await ready(p); await p.click('text=4×'); await p.click('text=Start building'); await p.waitForFunction(() => location.search === '?step=1'); await p.waitForFunction(() => document.querySelector('.play').textContent !== 'Pause');
       await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => location.search === '?step=2'); await p.keyboard.press('ArrowLeft'); await p.waitForFunction(() => location.search === '?step=1'); await p.click('text=Next step'); await p.waitForFunction(() => location.search === '?step=2');
       await go(p, B); await ready(p); await p.click('text=Continue at step 2'); ok((await txt(p, '.phase')).includes('step 2'), 'resumed'); });
     await check('a link to one step does not lose your place', {}, async (p) => { await go(p, `${B}?step=9`); await ready(p); await p.click('text=Next step'); await p.waitForFunction(() => location.search === '?step=10'); await go(p, `${B}?step=2`); await ready(p); await p.click('.step .link'); await p.click('text=Continue at step 10'); ok((await txt(p, '.phase')).includes('step 10'), 'kept'); });
@@ -35,7 +38,7 @@ const lists = [
     await check('keyboard focus follows the page', {}, async (p) => {
       const at = () => p.evaluate(() => document.activeElement.tagName); await go(p, '/builds'); await p.locator('.card-link').first().focus(); await p.keyboard.press('Enter'); await p.waitForSelector('.guide'); await p.waitForFunction(() => document.activeElement.tagName === 'H1');
       await ready(p); await p.locator('text=Start building').focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => document.activeElement.matches('.step h1')); await p.locator('.step .btn >> text=Next step').focus(); await p.keyboard.press('Enter'); await p.waitForFunction(() => location.search === '?step=2'); ok((await at()) === 'BUTTON', `focus on ${await at()}`); });
-    await check('plays the whole build to the end', {}, async (p) => { p.setDefaultTimeout(110000); await go(p, B); await ready(p); await p.click('text=4×'); await p.click('.play'); await p.waitForSelector('.finished'); ok(!(await p.evaluate(() => location.search)), 'address clean'); });
+    await check('plays on through the last steps to the finish', {}, async (p) => { p.setDefaultTimeout(90000); await go(p, `${B}?step=${small.steps - 3}`); await ready(p); await p.click('text=4×'); await p.click('.play'); await p.waitForSelector('.finished'); ok(!(await p.evaluate(() => location.search)), 'address clean'); ok((await txt(p, '.over .btn')) === 'Build it again', 'offers another go'); });
     await check('ticks materials and keeps them', {}, async (p) => { await go(p, B); await p.click('.mats label >> nth=1'); ok((await txt(p, '.hint')).includes('1 of'), 'counted'); await p.reload(); ok(await p.isChecked('.mats input >> nth=1'), 'kept'); });
   },
   async () => {

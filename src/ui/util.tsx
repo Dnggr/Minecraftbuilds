@@ -26,9 +26,15 @@ export function go(url: string, replace = false) {
 if (typeof window !== 'undefined') {
   history.scrollRestoration = 'manual';
   addEventListener('popstate', () => { const y = history.state?.y ?? 0; ping(); later(() => { scrollTo(0, y); focusTitle(); }); });
-  addEventListener('pagehide', () => history.replaceState({ ...history.state, y: scrollY }, ''));
+  // Changes to history made while a page closes are lost on a reload, so the tab's own storage holds the place.
+  const PLACE = 'blockwright-place', here = () => location.pathname + location.search;
+  addEventListener('pagehide', () => { try { sessionStorage.setItem(PLACE, JSON.stringify([here(), scrollY])); } catch { /* storage is blocked: start at the top */ } });
   // After a reload, or on the way back from another site: wait until the page is long enough, then return to the same place.
-  const y = history.state?.y ?? 0; let tries = 0;
+  let y = 0, tries = 0;
+  try {
+    const [at, was] = JSON.parse(sessionStorage.getItem(PLACE) ?? '[]'), how = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+    if (at === here() && how !== 'navigate') y = Number(was) || 0;
+  } catch { /* nothing stored */ }
   const back = () => { if (scrollY > 0) return; if (document.documentElement.scrollHeight >= y + innerHeight || ++tries > 120) scrollTo(0, y); else requestAnimationFrame(back); };
   if (y > 0) later(back);
 }

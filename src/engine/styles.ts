@@ -61,7 +61,7 @@ export const STYLES: Style[] = [
     roofs: ['steep', 'gable', 'gable'], towerRoofs: ['spire', 'crenel', 'cone'], jetty: true,
     details: ['chimney', 'doorlamps', 'banners', 'hoist'], yard: ['path', 'tree', 'barrels', 'flowers', 'well'],
     words: ['Ashford', 'Bramble', 'Oakhollow', 'Thornwick', 'Millbrook', 'Ravenmoor', 'Copperleaf', 'Stagwood', 'Fenwick', 'Harrowgate', 'Wolfden', 'Kingsferry', 'Aldermere', 'Barrow Hill', 'Greywater', 'Foxglove'],
-    nouns: nouns('Cottage|Longhouse|Manor|Watchtower|Market House|Tavern|Smithy|Scriptorium|Chapel|Castle|Stable|Herb House|Granary|Beacon|Row Houses|Windmill'),
+    nouns: nouns('Country House|Longhouse|Manor|Watchtower|Market House|Tavern|Smithy|Scriptorium|Chapel|Castle|Stable|Herb House|Granary|Beacon|Row Houses|Windmill'),
   },
   {
     id: 'steampunk', name: 'Steampunk', blurb: 'Brick, copper and smoke, with pipes and gears on show.',
@@ -78,7 +78,7 @@ export const STYLES: Style[] = [
     roofs: ['mansard', 'barrel', 'sawtooth'], towerRoofs: ['dome', 'cone', 'mansard'],
     details: ['pipes', 'gear', 'smokestack', 'tank', 'doorlamps'], yard: ['path', 'barrels', 'lampposts', 'crates'],
     words: ['Cogsworth', 'Brasswick', 'Pistonfield', 'Emberly', 'Gearhart', 'Valvemont', 'Steamhollow', 'Rivetgate', 'Clockmere', 'Furnace Row', 'Smokestack', 'Copperline', 'Boilerby', 'Sprocket', 'Tinderbolt', 'Aetherton'],
-    nouns: nouns('Tinker Hut|Foreman House|Baron Mansion|Clock Tower|Gadget Shop|Boiler Bar|Foundry|Archive|Engine Temple|Iron Fortress|Machine Barn|Heated Conservatory|Depot|Signal Light|Workers Block|Power Station'),
+    nouns: nouns('Inventor House|Foreman House|Baron Mansion|Clock Tower|Gadget Shop|Boiler Bar|Foundry|Archive|Engine Temple|Iron Fortress|Machine Barn|Heated Conservatory|Depot|Signal Light|Workers Block|Power Station'),
   },
   {
     id: 'cyberpunk', name: 'Cyberpunk', blurb: 'Dark towers stacked with neon, signs and rooftop machinery.',
@@ -95,7 +95,7 @@ export const STYLES: Style[] = [
     roofs: ['flat', 'terrace', 'shed'], towerRoofs: ['flat', 'terrace', 'dome'], modern: true,
     details: ['neon', 'acunits', 'antenna', 'billboard', 'cables'], yard: ['path', 'neonposts', 'crates', 'planters'],
     words: ['Neon Lotus', 'Sector Nine', 'Glitch', 'Night Market', 'Chrome', 'Zero Hour', 'Blacklight', 'Synth', 'Holo', 'Undercity', 'Static', 'Voltage', 'Midnight', 'Pulse', 'Datastream', 'Afterglow'],
-    nouns: nouns('Capsule Home|Split-Level Pad|Penthouse|Comms Tower|Noodle Shop|Club|Chop Shop|Data Vault|Machine Shrine|Corporate Citadel|Drone Hangar|Hydroponics Lab|Cargo Hub|Skyway Beacon|Megablock|Reactor'),
+    nouns: nouns('Capsule Lofts|Split-Level Pad|Penthouse|Comms Tower|Noodle Shop|Club|Chop Shop|Data Vault|Machine Shrine|Corporate Citadel|Drone Hangar|Hydroponics Lab|Cargo Hub|Skyway Beacon|Megablock|Reactor'),
   },
   {
     id: 'modern', name: 'Modern', blurb: 'Clean white boxes, big glass, warm wood and flat roofs.',
@@ -112,7 +112,7 @@ export const STYLES: Style[] = [
     roofs: ['flat', 'terrace', 'shed'], towerRoofs: ['flat', 'terrace', 'flat'], modern: true,
     details: ['canopy', 'balcony', 'solar', 'woodscreen'], yard: ['path', 'pool', 'planters', 'tree', 'flowers'],
     words: ['Skyline', 'Clearwater', 'Horizon', 'Lakeside', 'Birchline', 'Summit', 'Glasshaven', 'Sunset Ridge', 'Whitecap', 'Parkview', 'Linden', 'Cove', 'Westlight', 'Hillcrest', 'Alder', 'Northpoint'],
-    nouns: nouns('Studio|Family Villa|Mansion|Lookout|Boutique|Bistro|Garage Workshop|Public Library|Meditation Hall|Gallery Fortress|Farm Shed|Glasshouse|Storage Hall|Harbour Light|Apartments|Energy Centre'),
+    nouns: nouns('Studio House|Family Villa|Mansion|Lookout|Boutique|Bistro|Garage Workshop|Public Library|Meditation Hall|Gallery Fortress|Farm Hall|Glasshouse|Storage Hall|Harbour Light|Apartments|Energy Centre'),
   },
   {
     id: 'brutalist', name: 'Brutalist', blurb: 'Raw concrete masses, deep windows and heavy overhangs.',
@@ -129,7 +129,7 @@ export const STYLES: Style[] = [
     roofs: ['flat', 'crenel', 'terrace'], towerRoofs: ['flat', 'crenel', 'flat'], jetty: true, modern: true,
     details: ['fins', 'roofbox', 'canopy', 'stairtower'], yard: ['path', 'planters', 'tree', 'monolith'],
     words: ['Barbican', 'Monolith', 'Greystack', 'Civic', 'Slabside', 'Bastion', 'Ferro', 'Habitat', 'Plinth', 'Concourse', 'Aggregate', 'Trellick', 'Raster', 'Formwork', 'Basalt', 'Precast'],
-    nouns: nouns('Pavilion|Courtyard House|Residence|Observation Tower|Kiosk|Canteen|Print Works|Central Library|Cathedral|Ministry|Feed Store|Winter Garden|Depot|Coastal Marker|Housing Block|Power House'),
+    nouns: nouns('Pavilion|Courtyard House|Residence|Observation Tower|Arcade|Canteen|Print Works|Central Library|Cathedral|Ministry|Feed Store|Winter Garden|Depot|Coastal Marker|Housing Block|Power House'),
   },
   {
     id: 'japanese', name: 'Japanese', blurb: 'Dark timber, paper screens and layered curved eaves.',
@@ -180,7 +180,7 @@ export const STYLES: Style[] = [
     roofs: ['steep', 'dome', 'steep'], towerRoofs: ['spire', 'cone', 'dome'], jetty: true,
     details: ['crystals', 'vines', 'finial', 'doorlamps', 'chimney'], yard: ['path', 'mushroom', 'crystalpatch', 'flowers', 'tree'],
     words: ['Starfall', 'Moonpetal', 'Glimmer', 'Everdusk', 'Faewild', 'Sunspire', 'Dreamroot', 'Whisperwind', 'Lumen', 'Amberglass', 'Silverbough', 'Thistledown', 'Wyrmwood', 'Dawnmist', 'Pixiewick', 'Arcana'],
-    nouns: nouns('Hobbit Cottage|Elven House|Palace|Wizard Tower|Potion Shop|Dragon Inn|Rune Forge|Spell Library|Moon Temple|Sky Castle|Griffin Stable|Crystal Garden|Dwarven Vault|Star Beacon|Treetop Homes|Magic Mill'),
+    nouns: nouns('Fairy House|Elven House|Palace|Wizard Tower|Potion Shop|Dragon Inn|Rune Forge|Spell Library|Moon Temple|Sky Castle|Griffin Stable|Crystal Garden|Dwarven Vault|Star Beacon|Treetop Homes|Magic Mill'),
   },
   {
     id: 'nordic', name: 'Nordic', blurb: 'Stacked logs, turf roofs and carved gables against the snow.',
@@ -197,7 +197,7 @@ export const STYLES: Style[] = [
     roofs: ['steep', 'gable', 'steep'], towerRoofs: ['spire', 'hip', 'spire'],
     details: ['dragonheads', 'shields', 'chimney', 'doorlamps'], yard: ['path', 'spruce', 'firepit', 'woodpile', 'barrels'],
     words: ['Bjornstad', 'Frostvik', 'Skald', 'Ulfheim', 'Hrafn', 'Stormhavn', 'Eirik', 'Winterfjord', 'Icebreaker', 'Valgard', 'Ironpine', 'Snorri', 'Northwind', 'Sigrun', 'Birka', 'Tyrholm'],
-    nouns: nouns('Cabin|Family Longhouse|Jarl Hall|Watchtower|Trading Post|Mead Hall|Axe Forge|Rune House|Stave Church|Hill Fort|Goat Barn|Sunroom|Boathouse|Fjord Beacon|Bunkhouse|Sawmill'),
+    nouns: nouns('Log Lodge|Family Longhouse|Jarl Hall|Watchtower|Trading Post|Mead Hall|Axe Forge|Rune House|Stave Church|Hill Fort|Goat Barn|Sunroom|Boathouse|Fjord Beacon|Bunkhouse|Sawmill'),
   },
   {
     id: 'desert', name: 'Desert', blurb: 'Thick sandstone walls, domes, shade cloths and roof terraces.',
@@ -214,7 +214,7 @@ export const STYLES: Style[] = [
     roofs: ['crenel', 'terrace', 'dome'], towerRoofs: ['dome', 'crenel', 'dome'],
     details: ['vigas', 'shadecloth', 'windtower', 'doorlamps'], yard: ['path', 'palm', 'well', 'cactuspots', 'barrels', 'crates'],
     words: ['Zahara', 'Mirage', 'Amber Dune', 'Oasis', 'Qasr', 'Saffron', 'Sirocco', 'Tamarind', 'Dunewatch', 'Sahir', 'Golden Sands', 'Nadir', 'Palmyra', 'Jasmine', 'Rihla', 'Copper Sun'],
-    nouns: nouns('Mud House|Courtyard House|Sultan Palace|Minaret|Bazaar Stall|Caravanserai|Potter Workshop|House of Scrolls|Sun Temple|Desert Fort|Camel Barn|Oasis Garden|Spice Store|Sand Beacon|Cliff Homes|Grain Mill'),
+    nouns: nouns('Mud House|Courtyard House|Sultan Palace|Minaret|Bazaar|Caravanserai|Potter Workshop|House of Scrolls|Sun Temple|Desert Fort|Camel Barn|Oasis Garden|Spice Store|Sand Beacon|Cliff Homes|Grain Mill'),
   },
   {
     id: 'classical', name: 'Classical', blurb: 'White columns, broad steps and gold under a low pediment.',
@@ -248,7 +248,7 @@ export const STYLES: Style[] = [
     roofs: ['steep', 'hip', 'hip'], towerRoofs: ['cone', 'hip', 'cone'], stilts: true,
     details: ['veranda', 'vines', 'hanglanterns'], yard: ['path', 'palm', 'firepit', 'boatdock', 'flowers'],
     words: ['Coral Bay', 'Mango', 'Lagoon', 'Palm Cove', 'Hibiscus', 'Driftwood', 'Tiki', 'Seabreeze', 'Coconut', 'Papaya', 'Monsoon', 'Turtle Beach', 'Kahuna', 'Reef', 'Sandbar', 'Mahalo'],
-    nouns: nouns('Beach Hut|Stilt House|Island Resort|Lookout|Surf Shop|Beach Bar|Boat Workshop|Reading Lodge|Tiki Temple|Pirate Fort|Coconut Barn|Orchid House|Fishing Store|Reef Light|Hostel|Sugar Mill'),
+    nouns: nouns('Beach House|Stilt House|Island Resort|Lookout|Surf Shop|Beach Bar|Boat Workshop|Reading Lodge|Tiki Temple|Pirate Fort|Coconut Barn|Orchid House|Fishing Store|Reef Light|Hostel|Sugar Mill'),
   },
 ];
 export const styleById = (id: string) => {
@@ -256,3 +256,6 @@ export const styleById = (id: string) => {
   if (!s) throw new Error(`Unknown style ${id}`);
   return s;
 };
+
+/** The style's name inside a sentence. Some are proper names and keep their capital. */
+export const inText = (s: { name: string }) => (/^(Japanese|Nordic|Gothic)$/.test(s.name) ? s.name : s.name.toLowerCase());

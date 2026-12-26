@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LEVELS, SIZES } from '../engine/catalog';
 import { TYPES } from '../engine/plans';
-import { STYLES, styleById } from '../engine/styles';
+import { STYLES, styleById, inText } from '../engine/styles';
 import { BLANK, find, readQuery, writeQuery, type Query } from '../search';
 import { A, Card, Icon, go, num, pinterest, useTitle } from './util';
 
@@ -21,7 +21,7 @@ export function Library({ url }: { url: string }) {
   const filtered = !!(q.q || q.style || q.type || q.size || q.level);
   return <main id="main" class="wrap library">
     <h1>{heading}</h1>
-    {st && <p class="lede">{st.blurb} <a href={pinterest(st.name, ty?.label ?? 'build')} target="_blank" rel="noopener">Find {st.name.toLowerCase()} ideas on Pinterest</a></p>}
+    {st && <p class="lede">{st.blurb} <a href={pinterest(st.name, ty?.label ?? 'build')} target="_blank" rel="noopener">Find {inText(st)} ideas on Pinterest</a></p>}
     <form class="filters" role="search" onSubmit={(e) => { e.preventDefault(); set({ q: text }); }}>
       <label class="find"><span>Search</span><Icon n="search" /><input type="search" value={text} placeholder="Try church, skyscraper or viking" maxLength={80} onInput={(e) => { setText(e.currentTarget.value); set({ q: e.currentTarget.value }); }} /></label>
       {pick('Style', 'style', 'Any style', STYLES.map((s) => [s.id, s.name]))}
