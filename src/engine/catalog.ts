@@ -4,7 +4,7 @@ import { generate, type Build } from './generate';
 import type { TypeId } from './styles';
 
 export interface BuildMeta {
-  slug: string; name: string; style: string; type: TypeId; v: number; seed: number; w: number; h: number; d: number;
+  slug: string; name: string; style: string; /** The second style of a mixed house. */ mix?: string; type: TypeId; v: number; seed: number; w: number; h: number; d: number;
   blocks: number; steps: number; kinds: number; rooms: number; floors: number; level: number; size: number;
 }
 export const CATALOG = rows as BuildMeta[];
@@ -32,7 +32,7 @@ const named = (slug: string) => { const m = bySlug.get(slug); if (!m) throw new 
 /** Builds itself at the top of the front page. */
 export const HERO = named('medieval-dragonfall-keep');
 /** The wonders on the front page. The first is shown large. */
-export const SHOWCASE = ['japanese-the-red-bathhouse', 'medieval-rosewood-hall', 'modern-the-waterfall-house', 'classical-the-lake-villa', 'steampunk-the-balloon-house', 'desert-the-merchant-riad', 'tropical-the-banyan-house', 'gothic-blackthorn-mansion', 'gothic-pumpkin-manor'].map(named);
+export const SHOWCASE = ['medieval-the-clockmaker-house', 'steampunk-the-star-alchemist', 'gothic-neon-vespers', 'classical-the-palm-house', 'brutalist-the-jungle-bunker', 'cyberpunk-the-neon-tea-house', 'fantasy-the-wisteria-cottage', 'modern-the-black-pines-cabin', 'japanese-the-red-bathhouse'].map(named);
 /** Picked by eye from the contact sheets, one per style. */
 export const FEATURED = (['medieval/manor/1', 'japanese/castle/1', 'steampunk/library/2', 'modern/house/0', 'fantasy/castle/0', 'cyberpunk/apartments/0', 'brutalist/library/2', 'nordic/temple/2', 'desert/library/2', 'gothic/temple/1', 'classical/temple/2', 'tropical/manor/0'])
   .map((k) => { const [s, t, v] = k.split('/'); return CATALOG.find((m) => m.style === s && m.type === t && m.v === +v)!; });

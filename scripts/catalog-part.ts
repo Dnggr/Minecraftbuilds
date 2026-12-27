@@ -28,7 +28,7 @@ for (const s of STYLES.filter((q) => only.includes(q.id))) {
   for (const [v, q] of wondersOf(s.id).entries()) {
     const seed = 7, b = generateRaw({ style: s.id, type: 'wonder', v, seed }), bad = problemsOf(b);
     if (bad.length) throw new Error(`${q.name}: ${bad.join('; ')}`);
-    rows.push({ slug: slug(s.id, q.name), name: q.name, style: s.id, type: 'wonder', v, seed, ...facts(b), rooms: b.rooms.length, floors: new Set(b.rooms.map((r) => r.y)).size });
+    rows.push({ slug: slug(s.id, q.name), name: q.name, style: s.id, ...(q.mix && { mix: q.mix }), type: 'wonder', v, seed, ...facts(b), rooms: b.rooms.length, floors: new Set(b.rooms.map((r) => r.y)).size });
   }
 }
 process.stdout.write(JSON.stringify(rows));

@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { CATALOG, LEVELS, type BuildMeta } from '../engine/catalog';
 import { TYPES } from '../engine/plans';
-import { styleById } from '../engine/styles';
+import { styleById, styleName } from '../engine/styles';
 import { toggleSaved, useStore } from '../store';
 
 export const typeOf = (m: { type: string }) => TYPES.find((t) => t.id === m.type)!;
@@ -75,7 +75,7 @@ export function Card({ m, note, eager }: { m: BuildMeta; note?: string; eager?: 
         <img class="inside" src={pic(m.slug, true)} width={400} height={300} alt="" loading="lazy" decoding="async" />
       </span>
       <strong>{m.name}</strong>
-      <span class="card-facts">{s.name} {typeOf(m).label.toLowerCase()}, {num(m.blocks)} blocks</span>
+      <span class="card-facts">{styleName(m)} {typeOf(m).label.toLowerCase()}, {num(m.blocks)} blocks</span>
       <span class={`level l${m.level}`}>{note ?? LEVELS[m.level]}</span>
     </A>
     <SaveButton m={m} />

@@ -169,7 +169,7 @@ function Guide({ m }: { m: BuildMeta }) {
         </div> : <div class="over" key="over">
           {player?.finished && <p class="finished" role="status">Finished. Every block is in place, inside and out.</p>}
           <h1>{m.name}</h1>
-          <p class="say">A {SIZES[m.size].toLowerCase()} {inText(s)} {t.label.toLowerCase()} with {m.floors === 1 ? 'one floor' : `${m.floors} floors`} and {m.rooms} furnished {m.rooms === 1 ? 'room' : 'rooms'}. {s.blurb}</p>
+          <p class="say">A {SIZES[m.size].toLowerCase()} {inText(s)}{m.mix ? ` and ${inText(styleById(m.mix))}` : ''} {t.label.toLowerCase()} with {m.floors === 1 ? 'one floor' : `${m.floors} floors`} and {m.rooms} furnished {m.rooms === 1 ? 'room' : 'rooms'}. {s.blurb}</p>
           <div class="row"><button type="button" class="btn" disabled={!player} onClick={() => start(going ? resume - 1 : 0, 'step')}>{going ? `Continue at step ${resume}` : player?.finished ? 'Build it again' : 'Start building'}</button><SaveButton m={m} wide />
             {going && <button type="button" class="link" onClick={() => { clearStep(m.slug); start(0, 'step'); }}>Start over</button>}</div>
           <dl class="facts"><div><dt>Level</dt><dd>{LEVELS[m.level]}</dd></div><div><dt>Blocks</dt><dd>{num(m.blocks)}</dd></div><div><dt>Plot</dt><dd>{m.w} by {m.d}</dd></div><div><dt>Height</dt><dd>{m.h}</dd></div></dl>
@@ -195,7 +195,7 @@ function Guide({ m }: { m: BuildMeta }) {
             <p><b>Litematica</b> Put the file in the <code>schematics</code> folder inside your <code>.minecraft</code> folder. In the game, press M and choose Load Schematics.</p>
             <p><b>WorldEdit</b> Put the file in WorldEdit's own <code>schematics</code> folder. In the game, stand in front of the plot, facing north, and type <code>//schem load {m.slug}</code> and then <code>//paste -a</code>. Type <code>//undo</code> to take it back.</p>
           </details>
-          <p class="hint">Want more ideas? <a href={pinterest(s.name, t.label)} target="_blank" rel="noopener">See {inText(s)} {t.plural.toLowerCase()} on Pinterest</a></p>
+          <p class="hint">Want more ideas? <a href={pinterest(m.mix ? `${s.name} ${styleById(m.mix).name}` : s.name, m.mix ? 'house' : t.label)} target="_blank" rel="noopener">See {m.mix ? `${inText(s)} and ${inText(styleById(m.mix))} houses` : `${inText(s)} ${t.plural.toLowerCase()}`} on Pinterest</a></p>
         </div>}
       </div>
     </div>

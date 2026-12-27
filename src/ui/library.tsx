@@ -13,18 +13,19 @@ export function Library({ url }: { url: string }) {
   const [text, setText] = useState(q.q);
   useEffect(() => { if (q.q !== text.trim()) setText(q.q); }, [q.q]);
   const set = (part: Partial<Query>) => go(writeQuery({ ...q, ...part }), true);
-  const st = q.style ? styleById(q.style) : null, ty = TYPES.find((t) => t.id === q.type);
-  const heading = st || ty ? `${st ? st.name + ' ' : ''}${ty ? (st ? ty.plural.toLowerCase() : ty.plural) : 'builds'}` : 'All builds';
+  const mixed = q.style === 'mixed', st = q.style && !mixed ? styleById(q.style) : null, ty = TYPES.find((t) => t.id === q.type);
+  const heading = mixed ? 'Two styles in one house' : st || ty ? `${st ? st.name + ' ' : ''}${ty ? (st ? ty.plural.toLowerCase() : ty.plural) : 'builds'}` : 'All builds';
   useTitle(`${heading} | Blockwright`);
   const more = () => { const k = n + PAGE; shownFor.set(key, k); history.replaceState({ ...history.state, shown: k }, ''); setN(k); };
   const pick = (label: string, k: keyof Query, all: string, opts: [string, string][]) => <label class="pick"><span>{label}</span><select value={q[k]} onChange={(e) => set({ [k]: e.currentTarget.value })}><option value="">{all}</option>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
   const filtered = !!(q.q || q.style || q.type || q.size || q.level);
   return <main id="main" class="wrap library">
     <h1>{heading}</h1>
+    {mixed && <p class="lede">Timber with copper gears, church walls with neon, concrete with jungle. Each of these houses takes its shape from one style and its details from another.</p>}
     {st && <p class="lede">{st.blurb} <a href={pinterest(st.name, ty?.label ?? 'build')} target="_blank" rel="noopener">Find {inText(st)} ideas on Pinterest</a></p>}
     <form class="filters" role="search" onSubmit={(e) => { e.preventDefault(); set({ q: text }); }}>
       <label class="find"><span>Search</span><Icon n="search" /><input type="search" value={text} placeholder="Try church, skyscraper or viking" maxLength={80} onInput={(e) => { setText(e.currentTarget.value); set({ q: e.currentTarget.value }); }} /></label>
-      {pick('Style', 'style', 'Any style', STYLES.map((s) => [s.id, s.name]))}
+      {pick('Style', 'style', 'Any style', [['mixed', 'Mixed styles'], ...STYLES.map((s): [string, string] => [s.id, s.name])])}
       {pick('Building', 'type', 'Any building', TYPES.map((t) => [t.id, t.label]))}
       {pick('Size', 'size', 'Any size', SIZES.map((s, i) => [String(i), s]))}
       {pick('Level', 'level', 'Any level', LEVELS.map((s, i) => [String(i), s]))}

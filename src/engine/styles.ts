@@ -258,4 +258,6 @@ export const styleById = (id: string) => {
 };
 
 /** The style's name inside a sentence. Some are proper names and keep their capital. */
+/** "Medieval", or "Medieval and steampunk" for a house that mixes two. */
+export const styleName = (m: { style: string; mix?: string }) => styleById(m.style).name + (m.mix ? ` and ${inText(styleById(m.mix))}` : '');
 export const inText = (s: { name: string }) => (/^(Japanese|Nordic|Gothic)$/.test(s.name) ? s.name : s.name.toLowerCase());

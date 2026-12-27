@@ -51,7 +51,7 @@ export function Home() {
       <p class="lede">{WONDERS} one-off showpieces: beasts, cities, ships and machines. Each one is hollow, with furnished rooms inside, and is taught in small steps like everything else here.</p>
       <div class="wall">{SHOWCASE.map((m, i) => <A key={m.slug} href={`/builds/${m.slug}`} style={{ background: styleById(m.style).sky }} class={styleById(m.style).dusk ? 'dark' : ''}>
         <img src={i ? pic(m.slug) : '/renders/wonder-big.webp'} width={i ? 400 : 960} height={i ? 300 : 720} alt="" loading="lazy" /><strong>{m.name}</strong><span>{num(m.blocks)} blocks, {m.steps} steps</span></A>)}</div>
-      <A href="/builds?type=wonder" class="btn quiet">See all {WONDERS} wonders</A>
+      <p class="pair"><A href="/builds?type=wonder" class="btn quiet">See all {WONDERS} wonders</A> <A href="/builds?style=mixed" class="btn quiet">See houses that mix two styles</A></p>
     </section>
 
     <section class="styles" aria-labelledby="h-styles">

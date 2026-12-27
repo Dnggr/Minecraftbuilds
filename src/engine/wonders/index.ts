@@ -1,3 +1,5 @@
+import { blackPines, clockmaker, neonTea, neonVespers, starAlchemist, stillWater } from './fusions';
+import { duneVilla, jungleBunker, lagoonHouse, mossBurrow, palmHouse, wisteriaCottage } from './hybrids';
 import { banyanHouse, hundredCubes, lakeVilla, merchantRiad, redBathhouse, waterfallHouse } from './estates';
 import { balloonHouse, blackthorn, bootHouse, jarlHall, neonStack, rosewoodHall } from './manors';
 import { beetle, boombox, flyingCarpet, grandPiano, silentFace, twinKoi } from './spectacles';
@@ -25,7 +27,7 @@ import { breach, crimsonSpan, gargoyle, titanDam } from './leviathans';
 import { moonPalace, shogun, whiteCitadel, worldTree } from './titans';
 
 /** One-off showpieces. Each is designed by hand and belongs to a style. `words` helps people find it. */
-export interface Wonder { style: string; name: string; words: string; look?: Look; make: (w: Sculptor) => void }
+export interface Wonder { style: string; /** A second style, for houses that belong to two. */ mix?: string; name: string; words: string; look?: Look; make: (w: Sculptor) => void }
 export const WONDERS: Wonder[] = [
   { style: 'medieval', name: 'Dragonfall Keep', words: 'dragon monster fire wings ruin tower', make: dragonKeep },
   { style: 'gothic', name: 'Skullgate', words: 'skull bones skeleton lair evil fortress', make: skull },
@@ -159,6 +161,18 @@ export const WONDERS: Wonder[] = [
   { style: 'desert', name: 'The Merchant Riad', words: 'house riad courtyard palace wind tower dome market', look: { turn: 28, rise: 0.42 }, make: merchantRiad },
   { style: 'classical', name: 'The Lake Villa', words: 'house villa rotunda dome columns palladian mansion lake', look: { turn: 32, rise: 0.3 }, make: lakeVilla },
   { style: 'tropical', name: 'The Banyan House', words: 'treehouse tree house jungle huts bridges lagoon', look: { turn: 20, rise: 0.12 }, make: banyanHouse },
+  { style: 'medieval', mix: 'steampunk', name: 'The Clockmaker House', words: 'house mixed timber clock tower gears copper steam workshop', look: { turn: 24, rise: 0.2 }, make: clockmaker },
+  { style: 'gothic', mix: 'cyberpunk', name: 'Neon Vespers', words: 'house mixed chapel vampire rose window bat night spires', look: { turn: 24, rise: 0.14 }, make: neonVespers },
+  { style: 'fantasy', mix: 'medieval', name: 'The Wisteria Cottage', words: 'house mixed cottage flowers purple timber crooked tower garden', look: { turn: 22, rise: 0.22 }, make: wisteriaCottage },
+  { style: 'nordic', mix: 'fantasy', name: 'The Moss Burrow', words: 'house mixed hobbit hill round door grass mushrooms burrow', look: { turn: 20, rise: 0.18 }, make: mossBurrow },
+  { style: 'steampunk', mix: 'gothic', name: 'The Star Alchemist', words: 'house mixed observatory telescope dome alchemy potion crystal', look: { turn: 26, rise: 0.16 }, make: starAlchemist },
+  { style: 'cyberpunk', mix: 'japanese', name: 'The Neon Tea House', words: 'house mixed tea koi hologram cherry street signs pagoda', look: { turn: -20, rise: 0.18 }, make: neonTea },
+  { style: 'modern', mix: 'nordic', name: 'The Black Pines Cabin', words: 'house mixed a-frame cabin snow ski glass chalet lake', look: { turn: 24, rise: 0.18 }, make: blackPines },
+  { style: 'brutalist', mix: 'tropical', name: 'The Jungle Bunker', words: 'house mixed concrete discs overgrown tree vines ruin', look: { turn: 22, rise: 0.16 }, make: jungleBunker },
+  { style: 'japanese', mix: 'modern', name: 'The Still Water House', words: 'house mixed zen pond moon gate glass garden minimalist', look: { turn: -24, rise: 0.26 }, make: stillWater },
+  { style: 'desert', mix: 'modern', name: 'The Dune Villa', words: 'house mixed organic shell curves pool sails sand oasis', look: { turn: 20, rise: 0.24 }, make: duneVilla },
+  { style: 'classical', mix: 'tropical', name: 'The Palm House', words: 'house mixed glasshouse conservatory botanical dome jungle', look: { turn: 26, rise: 0.24 }, make: palmHouse },
+  { style: 'tropical', mix: 'japanese', name: 'The Lagoon House', words: 'house mixed overwater bungalow torii gate straw roof bridge', look: { turn: 22, rise: 0.24 }, make: lagoonHouse },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {
