@@ -1,3 +1,5 @@
+import { anubis, brokenCube, crabKing, guitarHotel, luckyCat, medusa } from './icons';
+import { carousel, fenrir, gramophone, greatOwl, neonDragon, snowGlobe } from './monarchs';
 import { babel, dragonGate, pandora, stoneFlower, tikiKing, whiteSail } from './paragons';
 import { arcade, auroraPalace, chess, leviathan, organ, teaParty } from './prodigies';
 import { fourKings, hourglass, macaw, pharos, rainbowBridge, storybook } from './marvels';
@@ -103,6 +105,18 @@ export const WONDERS: Wonder[] = [
   { style: 'desert', name: 'The Tower of Babel', words: 'babel babylon spiral tower ruin bible unfinished', look: { turn: 30, rise: 0.22 }, make: babel },
   { style: 'classical', name: 'Pandora\'s Jar', words: 'pandora box amphora vase greek pottery ghosts smoke', look: { turn: 18, rise: 0.12 }, make: pandora },
   { style: 'tropical', name: 'The Tiki King', words: 'tiki idol mask totem moai hawaii fire face', look: { turn: 22, rise: 0.12 }, make: tikiKing },
+  { style: 'medieval', name: 'The Great Owl', words: 'owl bird wizard castle keep feathers eyes', look: { turn: 24, rise: 0.12 }, make: greatOwl },
+  { style: 'gothic', name: 'The Haunted Carousel', words: 'carousel merry go round horses fair ghost circus', look: { turn: 14, rise: 0.12 }, make: carousel },
+  { style: 'fantasy', name: 'The Snow Globe', words: 'snow globe glass ball castle winter christmas gift', look: { turn: 18, rise: 0.12 }, make: snowGlobe },
+  { style: 'nordic', name: 'Fenrir\'s Moon', words: 'wolf fenrir moon howl chain runes snow', look: { turn: 12, rise: 0.08, dusk: true, sky: '#1b2450' }, make: fenrir },
+  { style: 'steampunk', name: 'The Brass Gramophone', words: 'gramophone record player music horn jazz notes', look: { turn: 30, rise: 0.16 }, make: gramophone },
+  { style: 'cyberpunk', name: 'The Neon Dragon', words: 'dragon tower skyscraper chinese neon coil pearl', look: { turn: 24, rise: 0.12 }, make: neonDragon },
+  { style: 'modern', name: 'The Guitar Hotel', words: 'guitar hotel casino hard rock music pool', look: { turn: 24, rise: 0.12 }, make: guitarHotel },
+  { style: 'brutalist', name: 'The Broken Cube', words: 'cube corner balance crack concrete cables', look: { turn: 26, rise: 0.12 }, make: brokenCube },
+  { style: 'japanese', name: 'The Lucky Cat', words: 'maneki neko cat waving coin luck shrine bell', look: { turn: 18, rise: 0.1 }, make: luckyCat },
+  { style: 'desert', name: 'The Judgement of Anubis', words: 'anubis jackal god egypt scales heart feather throne', look: { turn: 28, rise: 0.14 }, make: anubis },
+  { style: 'classical', name: 'Medusa\'s Garden', words: 'medusa gorgon snakes head statue greek stone', look: { turn: 18, rise: 0.12 }, make: medusa },
+  { style: 'tropical', name: 'The Crab King', words: 'crab sandcastle beach claws bucket parasol', look: { turn: 20, rise: 0.24 }, make: crabKing },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {

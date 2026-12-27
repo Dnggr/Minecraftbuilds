@@ -40,6 +40,6 @@ export function find(q: Query): BuildMeta[] {
   const place = new Map<string, number>(), n: Record<string, number> = {};
   for (const m of out) { const i = n[m.style] = (n[m.style] ?? -1) + 1; place.set(m.slug, i * 100 + STYLES.findIndex((s) => s.id === m.style)); }
   // Stride through the types as well: 16 types in steps of 5. The largest wonder of each style opens the list, the rest follow a screen later.
-  if (!q.type) for (const m of out) if (m.type === 'wonder') place.set(m.slug, (m.v === 6 ? -100 : (m.v + 1) * 200 - 100) + STYLES.findIndex((x) => x.id === m.style)); else { const s = STYLES.findIndex((x) => x.id === m.style), t = TYPES.findIndex((x) => x.id === m.type); place.set(m.slug, (((t * 13 + s * 3) % 16) + m.v * 16) * 100 + s); }
+  if (!q.type) for (const m of out) if (m.type === 'wonder') place.set(m.slug, (m.v === 7 ? -100 : (m.v + 1) * 200 - 100) + STYLES.findIndex((x) => x.id === m.style)); else { const s = STYLES.findIndex((x) => x.id === m.style), t = TYPES.findIndex((x) => x.id === m.type); place.set(m.slug, (((t * 13 + s * 3) % 16) + m.v * 16) * 100 + s); }
   return out.sort((a, b) => place.get(a.slug)! - place.get(b.slug)!);
 }
