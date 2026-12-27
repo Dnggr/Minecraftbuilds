@@ -1,3 +1,5 @@
+import { camera, diver, paperCrane, pineapple, ramenBowl, twoWings } from './curios';
+import { cauldron, mimic, nightBat, pegasus, scorpion, winterStag } from './prowlers';
 import { anubis, brokenCube, crabKing, guitarHotel, luckyCat, medusa } from './icons';
 import { carousel, fenrir, gramophone, greatOwl, neonDragon, snowGlobe } from './monarchs';
 import { babel, dragonGate, pandora, stoneFlower, tikiKing, whiteSail } from './paragons';
@@ -117,6 +119,18 @@ export const WONDERS: Wonder[] = [
   { style: 'desert', name: 'The Judgement of Anubis', words: 'anubis jackal god egypt scales heart feather throne', look: { turn: 28, rise: 0.14 }, make: anubis },
   { style: 'classical', name: 'Medusa\'s Garden', words: 'medusa gorgon snakes head statue greek stone', look: { turn: 18, rise: 0.12 }, make: medusa },
   { style: 'tropical', name: 'The Crab King', words: 'crab sandcastle beach claws bucket parasol', look: { turn: 20, rise: 0.24 }, make: crabKing },
+  { style: 'medieval', name: 'The Mimic', words: 'mimic treasure chest monster teeth tongue gold', look: { turn: 24, rise: 0.22 }, make: mimic },
+  { style: 'gothic', name: 'The Night Bat', words: 'bat vampire dracula wings tower fangs graveyard', look: { turn: 16, rise: 0.08 }, make: nightBat },
+  { style: 'fantasy', name: 'The Witch\'s Cauldron', words: 'witch cauldron potion hat brew magic halloween', look: { turn: 22, rise: 0.2 }, make: cauldron },
+  { style: 'nordic', name: 'The Winter Stag', words: 'stag deer elk antlers forest snow reindeer', look: { ground: 'snow_block', turn: 46, rise: 0.12 }, make: winterStag },
+  { style: 'steampunk', name: 'The Diver\'s Helm', words: 'diver diving helmet sea reef coral copper', look: { ground: 'sand', turn: 22, rise: 0.16 }, make: diver },
+  { style: 'cyberpunk', name: 'The Last Ramen Bar', words: 'ramen noodles bowl chopsticks food neon egg', look: { turn: 3, rise: 0.24 }, make: ramenBowl },
+  { style: 'modern', name: 'The Big Shot', words: 'camera photo lens picture film studio', look: { turn: 26, rise: 0.16 }, make: camera },
+  { style: 'brutalist', name: 'The Broken Wings', words: 'monument spomenik memorial wings concrete folded', look: { turn: 20, rise: 0.12 }, make: twoWings },
+  { style: 'japanese', name: 'The Paper Crane', words: 'origami crane paper bird fold gift box', look: { turn: 30, rise: 0.14 }, make: paperCrane },
+  { style: 'desert', name: 'The Scorpion King', words: 'scorpion sting claws palace dome black gold', look: { turn: 32, rise: 0.24 }, make: scorpion },
+  { style: 'classical', name: 'Pegasus Rising', words: 'pegasus winged horse temple greek marble', look: { turn: 14, rise: 0.1 }, make: pegasus },
+  { style: 'tropical', name: 'Pineapple Palace', words: 'pineapple fruit beach sunglasses juice holiday', look: { turn: 18, rise: 0.12 }, make: pineapple },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {
