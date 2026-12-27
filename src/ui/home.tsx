@@ -48,7 +48,7 @@ export function Home() {
 
     <section class="wonders" aria-labelledby="h-wonders">
       <h2 id="h-wonders">Wonders</h2>
-      <p class="lede">{WONDERS} one-off showpieces: beasts, ships, machines and mountains. Each one is hollow, with furnished rooms inside, and is taught in small steps like everything else here.</p>
+      <p class="lede">{WONDERS} one-off showpieces: beasts, cities, ships and machines. Each one is hollow, with furnished rooms inside, and is taught in small steps like everything else here.</p>
       <div class="wall">{SHOWCASE.map((m, i) => <A key={m.slug} href={`/builds/${m.slug}`} style={{ background: styleById(m.style).sky }} class={styleById(m.style).dusk ? 'dark' : ''}>
         <img src={i ? pic(m.slug) : '/renders/wonder-big.webp'} width={i ? 400 : 960} height={i ? 300 : 720} alt="" loading="lazy" /><strong>{m.name}</strong><span>{num(m.blocks)} blocks, {m.steps} steps</span></A>)}</div>
       <A href="/builds?type=wonder" class="btn quiet">See all {WONDERS} wonders</A>

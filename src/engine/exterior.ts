@@ -1,4 +1,4 @@
-import { DX, DZ, opp } from './grid';
+import { DX, DZ, opp, least, most } from './grid';
 import { boundary, cornices, curtain, dormers, oriels, plinth, rooftops } from './ornament';
 import { airOut, biggest, bounds, flushTop, hang, mainVol, out, plot, roofTop, tallest, winHit, type Fn } from './outside';
 import { Shell, k2, nice, ux, uz, type V } from './shell';
@@ -61,7 +61,7 @@ function chimneyOn(s: Shell, v: V, big: boolean): boolean {
   const spots: [number, number, number][] = [];
   for (let z = b.z0 + 2; z <= b.z1 - 2; z++) { spots.push([b.x0 - 1, z, 1], [b.x1 + 1, z, 3]); }
   for (let x = b.x0 + 2; x <= b.x1 - 2; x++) spots.push([x, b.z0 - 1, 2]);
-  const top = Math.max(...v.roofH.values());
+  const top = most(v.roofH.values());
   const ok = spots.filter(([x, z, f]) => {
     for (let y = 0; y <= s.plane(v.S); y++) if (s.within(x, y, z) || winHit(s, x + DX[f], y, z + DZ[f])) return false;
     return s.within(x + DX[f], s.raise + 1, z + DZ[f]);
@@ -304,7 +304,7 @@ const DETAILS: Record<string, Fn> = {
       const X = side === 1 ? b.x1 : b.x0; if (v.shape !== 'rect') return;
       const cols: [number, number][] = []; for (let d = 1; d <= 3; d++) for (let z = b.z0 + 1; z <= Math.min(b.z1 - 1, b.z0 + 6); z++) cols.push([X + side * d, z]);
       if (cols.some(([x, z]) => { for (let q = 0; q <= y; q++) if (!airOut(s, x, q, z)) return true; return false; })) continue;
-      const zs = cols.map((c) => c[1]), z0 = Math.min(...zs), z1 = Math.max(...zs);
+      const zs = cols.map((c) => c[1]), z0 = least(zs), z1 = most(zs);
       for (const z of [z0, z1]) for (let q = 0; q < y - 1; q++) out(s, X + side * 3, q, z, s.p.wood.fence);
       for (const [x, z] of cols) out(s, x, Math.abs(x - X) === 3 ? y - 1 : y, z, (z - z0) % 2 ? 'white_wool' : a);
       return;
@@ -322,7 +322,7 @@ const DETAILS: Record<string, Fn> = {
     const xs: number[] = []; for (let x = b.x0; x <= b.x1; x += 1) xs.push(x);
     const clear = xs.filter((x) => { for (let d = 1; d <= 3; d++) for (let y = s.raise; y <= H; y++) if (s.within(x, y, b.z1 + d)) return false; return true; });
     if (clear.length < 5) return;
-    const x0 = Math.min(...clear), x1 = Math.max(...clear);
+    const x0 = least(clear), x1 = most(clear);
     s.begin('detail', 'Stand the columns', `Extend the base three blocks forward and stand quartz columns along its front edge, up to the ring. Close the top with ${nice(p.trim.full)}, then slabs.`, 'Put a stair upside down on each side of a column top to make a capital.');
     for (let x = x0; x <= x1; x++) for (let d = 1; d <= 3; d++) { const z = b.z1 + d; if (s.lane.has(k2(x, z))) { continue; } for (let y = 0; y <= s.raise; y++) s.g.put(x, y, z, y === s.raise ? p.base.full : p.base2); }
     for (let x = x0; x <= x1; x++) for (let d = 1; d <= 3; d++) { const z = b.z1 + d; if (d === 3) s.g.set(x, H, z, p.trim.full); else s.g.put(x, H, z, p.trim.slab, 0, 1); s.g.put(x, H + 1, z, p.trim.slab); }
@@ -339,7 +339,7 @@ function balconies(s: Shell, max: number) {
       if (n >= max * 4 && max === 1) return;
       const y = s.plane(k), ox = DX[w.f], oz = DZ[w.f], ax = w.f % 2 === 0 ? 1 : 0, az = 1 - ax;
       const xs = w.cells.map((c) => c[0]), zs = w.cells.map((c) => c[2]);
-      const L = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)), mx = Math.min(...xs), mz = Math.min(...zs);
+      const L = Math.max(most(xs) - least(xs), most(zs) - least(zs)), mx = least(xs), mz = least(zs);
       const cs: [number, number, boolean][] = [];
       for (let i = -1; i <= L + 1; i++) for (let d = 1; d <= 2; d++) cs.push([mx + ax * i + ox * d, mz + az * i + oz * d, d === 2 || i === -1 || i === L + 1]);
       if (cs.some(([x, z]) => !airOut(s, x, y + 1, z) || s.within(x, y, z)) || cs.every(([x, z]) => !airOut(s, x, y, z))) continue; // no balcony where the eaves already run

@@ -1,5 +1,5 @@
 import { FALLS, block, hasBlock } from './blocks';
-import { DX, DZ, Grid, Rng, key, opp, type Cell } from './grid';
+import { DX, DZ, Grid, Rng, key, opp, type Cell, least, most } from './grid';
 import { exterior } from './exterior';
 import { interior, type Room } from './interior';
 import { makePlan } from './plans';
@@ -9,7 +9,7 @@ import { styleById, type TypeId } from './styles';
 
 export interface BuildId { style: string; type: TypeId; v: number; seed: number }
 export interface Step extends StepInfo { from: number; to: number; needs: [string, number][] }
-export interface Build { id: BuildId; cells: Cell[]; steps: Step[]; materials: [string, number][]; size: { w: number; h: number; d: number }; ground: string; min: [number, number, number]; max: [number, number, number]; core: [number, number, number, number]; /** Backdrop, where it is not the style's own. */ sky?: string; dusk?: boolean; turn?: number; rise?: number }
+export interface Build { /** Ready-made 3D faces, when a worker prepared the build. */ faces?: import('../viewer/faces').Faces; id: BuildId; cells: Cell[]; steps: Step[]; materials: [string, number][]; size: { w: number; h: number; d: number }; ground: string; min: [number, number, number]; max: [number, number, number]; core: [number, number, number, number]; /** Backdrop, where it is not the style's own. */ sky?: string; dusk?: boolean; turn?: number; rise?: number }
 
 /** How many items a cell costs. Two-part blocks are paid for once, and water or lava that falls (half 1) comes out of the bucket above it. */
 export const cost = (c: Cell) => (['door', 'bed', 'water'].includes(block(c.b).shape) && c.h === 1 ? 0 : 1);
@@ -87,12 +87,12 @@ export function generateRaw(id: BuildId): Build & Raw {
     }
   }
   const xs = cells.map((c) => c.x), ys = cells.map((c) => c.y), zs = cells.map((c) => c.z);
-  const min: [number, number, number] = [Math.min(...xs), 0, Math.min(...zs)], max: [number, number, number] = [Math.max(...xs), Math.max(...ys), Math.max(...zs)];
+  const min: [number, number, number] = [least(xs), 0, least(zs)], max: [number, number, number] = [most(xs), most(ys), most(zs)];
   return { id, cells, steps, materials: count(cells), size: { w: max[0] - min[0] + 1, h: max[1] + 1, d: max[2] - min[2] + 1 }, ground, min, max, core: wonder ? [min[0], min[2], max[0], max[2]] : coreOf(s), sky: wonder?.look.sky, dusk: wonder?.look.dusk, turn: wonder?.look.turn, rise: wonder?.look.rise, shell: s, rooms, dropped: carry, late, moved };
 }
 function coreOf(s: Shell): [number, number, number, number] {
   const f = [...s.footprint(1)], x = f.map(ux), z = f.map(uz);
-  return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)];
+  return [least(x), least(z), most(x), most(z)];
 }
 const cache = new Map<string, Build>();
 export function generate(id: BuildId): Build {
@@ -101,6 +101,8 @@ export function generate(id: BuildId): Build {
   if (!b) { b = generateRaw(id); if (cache.size > 8) cache.clear(); cache.set(k, b); }
   return b;
 }
+/** Only what a page needs. The rest holds functions, which cannot be sent from a worker. */
+export const plain = (b: Build): Build => { const { shell: _s, rooms: _r, dropped: _d, late: _l, moved: _m, ...rest } = b as Build & Partial<Raw>; return rest; };
 function count(cells: Cell[]): [string, number][] {
   const n = new Map<string, number>();
   for (const c of cells) { const q = cost(c); if (q) n.set(itemId(c.b), (n.get(itemId(c.b)) ?? 0) + q); }

@@ -1,4 +1,4 @@
-import { DX, DZ, hash3, opp } from './grid';
+import { DX, DZ, hash3, opp, most } from './grid';
 import { airOut, bounds, out, plot, roofTop, type Fn } from './outside';
 import { k2, nice, ux, uz } from './shell';
 
@@ -28,7 +28,7 @@ export const dormers: Fn = (s) => {
   const { p } = s; let n = 0;
   for (const v of s.vols) {
     const kind = s.roofKind(v); if (!['gable', 'steep', 'hip', 'mansard'].includes(kind) || v.shape !== 'rect') continue;
-    const b = bounds(v, v.S - 1), ridge = Math.max(...v.roofH.values());
+    const b = bounds(v, v.S - 1), ridge = most(v.roofH.values());
     for (const f of kind === 'hip' || kind === 'mansard' ? [2, 1, 3] : v.axis === 1 ? [2, 0] : [1, 3]) {
       const along = f % 2 === 0, a0 = along ? b.x0 : b.z0, L = (along ? b.x1 - b.x0 : b.z1 - b.z0), room = kind === 'hip' ? 6 : 3;
       const m = Math.floor((L - room * 2 + 2) / 6) + 1; if (L < room * 2 || m < 1) continue;

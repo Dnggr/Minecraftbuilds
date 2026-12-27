@@ -1,5 +1,5 @@
 import { block } from './blocks';
-import { DX, DZ, Grid, hash3, key, type Rng } from './grid';
+import { DX, DZ, Grid, hash3, key, type Rng, least, most } from './grid';
 import { furnish, light, type Room } from './interior';
 import { placeable } from './generate';
 import type { RoomKind } from './plans';
@@ -45,7 +45,7 @@ export function tube(pts: number[][], per = 6): Field {
   for (const p of c) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k] - p[3]); hi[k] = Math.max(hi[k], p[k] + p[3]); }
   return F(lo, hi, (x, y, z) => { let m = 1e9; for (let i = 0; i < c.length - 1; i++) { const a = c[i], b = c[i + 1], r = Math.max(a[3], b[3]) + 4; if (m < 1e8 && (x < Math.min(a[0], b[0]) - r - 4 || x > Math.max(a[0], b[0]) + r + 4 || y < Math.min(a[1], b[1]) - r - 4 || y > Math.max(a[1], b[1]) + r + 4)) continue; m = Math.min(m, bone(a, b, x, y, z)); } return m; });
 }
-const joinBox = (f: Field[]): [P3, P3] => [[0, 1, 2].map((k) => Math.min(...f.map((q) => q.lo[k]))) as P3, [0, 1, 2].map((k) => Math.max(...f.map((q) => q.hi[k]))) as P3];
+const joinBox = (f: Field[]): [P3, P3] => [[0, 1, 2].map((k) => least(f.map((q) => q.lo[k]))) as P3, [0, 1, 2].map((k) => most(f.map((q) => q.hi[k]))) as P3];
 export const union = (...f: Field[]): Field => F(...joinBox(f), (x, y, z) => { let m = 1e9; for (const q of f) m = Math.min(m, q.at(x, y, z)); return m; });
 /** Union with rounded joins, for flesh and rock. */
 export const blend = (k: number, ...f: Field[]): Field => F(...joinBox(f), (x, y, z) => { let m = f[0].at(x, y, z); for (let i = 1; i < f.length; i++) { const b = f[i].at(x, y, z), h = Math.max(0, k - Math.abs(m - b)) / k; m = Math.min(m, b) - (h * h * k) / 4; } return m; });
@@ -78,6 +78,8 @@ export const patches = (scale: number, ...list: [string, number][]): ((x: number
 
 export interface RoomSpec { name: string; kind: RoomKind; y: number; h: number; at: [number, number]; floor?: string; /** Rooms open to the sky or to a gallery say where they end. */ where?: (x: number, z: number) => boolean }
 export interface Look { ground?: string; sky?: string; dusk?: boolean; /** Where the camera stands, in degrees around from the front. */ turn?: number; /** How far the camera looks down, in radians. */ rise?: number }
+
+const middle = (c: number[]) => [ux, uz].map((f) => { const v = c.map(f); return Math.round((least(v) + most(v)) / 2); });
 
 /** Someone building a wonder: shapes go in, steps come out. */
 export class Sculptor {
@@ -118,8 +120,11 @@ export class Sculptor {
     for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) this.set(x, y, z, typeof b === 'function' ? b(x, y, z) : b, over);
   }
   /** Skin of a body, one block thick and without gaps (or the whole body). */
-  skin(f: Field, b: Paint, o: { solid?: boolean; /** Walls only, no floor or lid. */ side?: boolean; over?: boolean; from?: number; to?: number } = {}) {
-    const lo = f.lo.map((v) => Math.floor(v) - 1), hi = f.hi.map((v) => Math.ceil(v) + 1), n = hi.map((v, k) => v - lo[k] + 1), [w, h, d] = n;
+  skin(f: Field, b: Paint, o: { solid?: boolean; /** Walls only, no floor or lid. */ side?: boolean; /** Leave out blocks that only touch the air at an edge. Good for leaves and rock. */ thin?: boolean; over?: boolean; from?: number; to?: number } = {}) {
+    const lo = f.lo.map((v) => Math.floor(v) - 1), hi = f.hi.map((v) => Math.ceil(v) + 1);
+    // Only the asked-for layers matter, and one more on each side to see where the skin is.
+    const bot = lo[1]; lo[1] = Math.max(lo[1], (o.from ?? -1) - 1); hi[1] = Math.min(hi[1], (o.to ?? 1e9) + 1); if (hi[1] < lo[1]) return;
+    const n = hi.map((v, k) => v - lo[k] + 1), [w, h, d] = n;
     const at = new Uint8Array(w * h * d), ix = (x: number, y: number, z: number) => (y * d + z) * w + x;
     for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) if (f.at(x + lo[0], y + lo[1], z + lo[2]) <= 0) at[ix(x, y, z)] = 1;
     const y0 = Math.max(lo[1], o.from ?? -1), y1 = Math.min(hi[1], o.to ?? 1e9);
@@ -127,7 +132,7 @@ export class Sculptor {
       if (!at[ix(x, y, z)]) continue;
       if (!o.solid) {
         let out = false; const v = o.side ? 0 : 1;
-        for (let a = -1; a <= 1 && !out; a++) for (let e = -v; e <= v && !out; e++) for (let c = -1; c <= 1; c++) { const X = x + a, Y = y + e, Z = z + c; if (X < 0 || Y < 0 || Z < 0 || X >= w || Y >= h || Z >= d || !at[ix(X, Y, Z)]) { out = true; break; } }
+        for (let a = -1; a <= 1 && !out; a++) for (let e = -v; e <= v && !out; e++) for (let c = -1; c <= 1; c++) { if (o.thin && Math.abs(a) + Math.abs(e) + Math.abs(c) > 1) continue; const X = x + a, Y = y + e, Z = z + c; if (Y < 0 && lo[1] > bot) continue; if (X < 0 || Y < 0 || Z < 0 || X >= w || Y >= h || Z >= d || !at[ix(X, Y, Z)]) { out = true; break; } }
         if (!out) continue;
       }
       const X = x + lo[0], Y = y + lo[1], Z = z + lo[2];
@@ -200,31 +205,53 @@ export class Sculptor {
   fitOut(specs: RoomSpec[], links: [number, number][] = []) {
     const { s, g } = this, p = s.p, listed = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} and the ${n[n.length - 1]}` : n[0]);
     const cells = specs.map((q) => this.flood(q)), ys = [...new Set(specs.map((q) => q.y))].sort((a, b) => a - b);
+    // The largest halls get a round pattern in the middle of the floor.
+    const mids = cells.map((c) => middle([...c])), star = `${p.accent}_concrete`;
+    const rose = (i: number, x: number, z: number) => { const a = x - mids[i][0], b = z - mids[i][1], d = Math.hypot(a, b); return cells[i].size < 600 || d > 5.6 || !cells[i].has(k2(x, z)) ? null : d < 1.2 ? 'gold_block' : d > 4.6 || Math.abs(Math.sin(Math.atan2(b, a) * 4)) < 0.42 - d * 0.03 ? star : null; };
     for (const y of ys) {
       const here = specs.map((q, i) => i).filter((i) => specs[i].y === y), used = new Set<string>();
       const edge = (i: number) => { const all = new Set(cells[i]); for (const c of cells[i]) for (const o of [1, -1, 256, -256]) if (!g.has(ux(c + o), y, uz(c + o)) && !this.keep.has(key(ux(c + o), y, uz(c + o))) && (!specs[i].where || specs[i].where!(ux(c + o), uz(c + o)))) all.add(c + o);
         // Under a dome the wall one layer down stands further out, so the floor has to reach under it.
         for (let n = 0; n < 3; n++) for (const c of [...all]) if (!g.has(ux(c), y - 1, uz(c))) for (const o of [1, -1, 256, -256]) if (g.has(ux(c + o), y, uz(c + o)) && !g.has(ux(c + o), y - 1, uz(c + o))) all.add(c + o);
         return all; };
-      const lay = () => { for (const i of here) for (const c of edge(i)) if (!g.has(ux(c), y - 1, uz(c)) && !this.keep.has(key(ux(c), y - 1, uz(c)))) { const b = specs[i].floor ?? p.floor; this.set(ux(c), y - 1, uz(c), b); used.add(b); } };
-      this.step('floors', `Floor the ${listed(here.map((i) => specs[i].name))}`, '', lay, { cut: Math.max(...here.map((i) => specs[i].y + specs[i].h)), limit: 1e9 });
-      const st = s.steps[s.steps.length - 1]; st.text = `Fill everything between the walls ${y > 0 ? `at a height of ${y} blocks` : 'one block into the ground'} with ${[...used].map(nice).join(' and ')}. The floor runs right up to the walls all the way around.`;
+      const lay = () => { for (const i of here) for (const c of edge(i)) if (!g.has(ux(c), y - 1, uz(c)) && !this.keep.has(key(ux(c), y - 1, uz(c)))) { const b = rose(i, ux(c), uz(c)) ?? specs[i].floor ?? p.floor; this.set(ux(c), y - 1, uz(c), b); used.add(b); } };
+      this.step('floors', `Floor the ${listed(here.map((i) => specs[i].name))}`, '', lay, { cut: most(here.map((i) => specs[i].y + specs[i].h)), limit: 1e9 });
+      const st = s.steps[s.steps.length - 1]; st.text = `Fill everything between the walls ${y > 0 ? `at a height of ${y} blocks` : 'one block into the ground'} with ${[...used].map(nice).join(' and ')}. The floor runs right up to the walls all the way around.${used.has(star) && used.has('gold_block') ? ' The bright blocks make a round pattern in the middle, so lay those first.' : ''}`;
       if (!used.size) s.steps.pop();
     }
     if (links.length) {
       this.step('floors', 'Join the floors with ladders', `Stand a post against each opening and fix ladders to it. They lead from the ${links.map(([a, b]) => `${specs[a].name} up to the ${specs[b].name}`).join(', from the ')}. Break the floor block at the top of each ladder so you can climb through.`, () => {
         for (const [a, b] of links) this.link(specs[a], specs[b], cells[a], cells[b]);
-      }, { cut: Math.max(...links.map(([, b]) => specs[b].y + 1)), limit: 1e9, tip: 'Hold sneak to stop on a ladder.' });
+      }, { cut: most(links.map(([, b]) => specs[b].y + 1)), limit: 1e9, tip: 'Hold sneak to stop on a ladder.' });
     }
     // Furniture stays clear of doorways, stairs and ladders.
     const reserved = specs.map((q, i) => new Set([...cells[i]].filter((c) => { for (let a = -1; a <= 1; a++) for (let e = -1; e <= 1; e++) for (const y of [q.y - 1, q.y]) if (s.air.has(y * 65536 + c + a + e * 256)) return true; return false; })));
+    for (const [i, q] of specs.entries()) if (cells[i].size > 380) this.grand(q, cells[i], reserved[i]);
     for (const [i, q] of specs.entries()) {
-      const xs = [...cells[i]].map(ux), zs = [...cells[i]].map(uz), v = { label: q.name, S: 1, cx: (Math.min(...xs) + Math.max(...xs)) / 2, cz: (Math.min(...zs) + Math.max(...zs)) / 2 } as V;
+      const xs = [...cells[i]].map(ux), zs = [...cells[i]].map(uz), v = { label: q.name, S: 1, cx: (least(xs) + most(xs)) / 2, cz: (least(zs) + most(zs)) / 2 } as V;
       this.rooms.push({ v, k: i, kind: q.kind, cells: cells[i], y: q.y, name: q.name, ceil: q.y + q.h });
     }
-    s.high = Math.max(...[...g.cells.values()].map((c) => c.y)) + 2;
+    s.high = most([...g.cells.values()].map((c) => c.y)) + 2;
     for (const [i, room] of this.rooms.entries()) furnish(s, room, reserved[i]);
     light(s, this.rooms, reserved);
+  }
+  /** Columns with lamps. Without them a big room is just an empty box. */
+  private grand(q: RoomSpec, cells: Set<number>, reserved: Set<number>) {
+    const { g } = this, p = this.s.p, all = [...cells], thick = all.length > 850 ? 2 : 1, gap = thick > 1 ? 10 : 8, [cx, cz] = middle(all);
+    const spots: [number, number, number][] = [];
+    for (let i = -6; i < 6; i++) for (let j = -6; j < 6; j++) {
+      const x = cx + i * gap + gap / 2, z = cz + j * gap + gap / 2; let top = 99, ok = true;
+      for (let a = -2; a <= thick + 1 && ok; a++) for (let b = -2; b <= thick + 1 && ok; b++) { const c = k2(x + a, z + b); if (!cells.has(c) || reserved.has(c)) ok = false; }
+      for (let a = 0; a < thick && ok; a++) for (let b = 0; b < thick && ok; b++) { let y = q.y; while (y < q.y + 26 && !g.has(x + a, y, z + b) && !this.keep.has(key(x + a, y, z + b))) y++; if (!g.has(x + a, y, z + b)) ok = false; else top = Math.min(top, y); }
+      if (ok && top - q.y >= 5) spots.push([x, z, top]);
+    }
+    if (spots.length < 2) return;
+    this.step('rooms', `Make the ${q.name} grand`, `Stand ${spots.length} columns of ${nice(p.post)} in straight rows, from the floor to the ceiling. Hang a lantern from a short arm on two sides of each.`, () => {
+      for (const [x, z, top] of spots) {
+        for (let a = 0; a < thick; a++) for (let b = 0; b < thick; b++) { this.box(x + a, q.y, z + b, x + a, top - 1, z + b, p.post, false); cells.delete(k2(x + a, z + b)); }
+        const y = Math.min(top - 1, q.y + 5); for (const [a, b] of [[-1, 0], [thick, thick - 1]]) if (!g.has(x + a, y, z + b) && !g.has(x + a, y - 1, z + b)) { this.set(x + a, y, z + b, p.post); this.set(x + a, y - 1, z + b, ['lantern', 0, 1]); }
+      }
+    }, { cut: q.y + q.h, limit: 1e9 });
   }
   private link(a: RoomSpec, b: RoomSpec, ca: Set<number>, cb: Set<number>) {
     const { g, s } = this, xs = [...ca].map(ux), zs = [...ca].map(uz), mx = xs.reduce((t, v) => t + v, 0) / xs.length, mz = zs.reduce((t, v) => t + v, 0) / zs.length;
@@ -293,7 +320,7 @@ export class Sculptor {
     for (const { st, i } of order) {
       const cells = (mine.get(i) ?? []) as NonNullable<ReturnType<Grid['get']>>[];
       if (!cells.length) continue;
-      const n = Math.ceil(cells.length / (this.limits.get(i) ?? 1e9)), high = Math.max(...cells.map((c) => c.y)), low = Math.min(...cells.map((c) => c.y));
+      const n = Math.ceil(cells.length / (this.limits.get(i) ?? 1e9)), high = most(cells.map((c) => c.y)), low = least(cells.map((c) => c.y));
       if (n < 2 || high - low < 2) { place(cells); steps.push(st); for (const c of cells) c.step = steps.length - 1; continue; }
       const per = new Map<number, typeof cells>(); for (const c of cells) { if (!per.has(c.y)) per.set(c.y, []); per.get(c.y)!.push(c); }
       const bands: typeof cells[] = [[]]; const goal = cells.length / n;
@@ -302,7 +329,7 @@ export class Sculptor {
       for (const [q, b] of bands.entries()) { const all = [...b, ...left]; left = place(all); const now = q === bands.length - 1 ? all : all.filter((c) => !left.includes(c)); if (now.length) done.push(now); }
       const up = (y: number) => (y < 0 ? 'one block into the ground' : `${y + 1}`);
       done.forEach((b, q) => {
-        const lo = Math.min(...b.map((c) => c.y)), hi = Math.max(...b.map((c) => c.y)), span = lo < 0 ? `This part goes from ${up(lo)} up to layer ${up(hi)}.` : lo === hi ? `This part is layer ${up(lo)}.` : `This part covers layers ${up(lo)} to ${up(hi)}, counted from the ground.`;
+        const lo = least(b.map((c) => c.y)), hi = most(b.map((c) => c.y)), span = lo < 0 ? `This part goes from ${up(lo)} up to layer ${up(hi)}.` : lo === hi ? `This part is layer ${up(lo)}.` : `This part covers layers ${up(lo)} to ${up(hi)}, counted from the ground.`;
         steps.push({ ...st, title: done.length > 1 ? `${st.title}, part ${q + 1} of ${done.length}` : st.title, text: `${q ? (this.more.get(i) ?? 'Keep following the layer grid. The outline shifts a little on every layer.') : st.text} ${span}` });
         for (const c of b) c.step = steps.length - 1;
       });

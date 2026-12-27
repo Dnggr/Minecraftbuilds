@@ -8,6 +8,9 @@ import { cathedral, colosseum, colossus, halo, hanging, sandworm, sphinx } from 
 import { dropship, elephant, harbourShells, locomotive, neonOni, openHand, saucer, skyTrio } from './engines';
 import { cobra, genie, greatWave, hydra, kraken, nautilus, nineTails, trojanHorse } from './legends';
 import { crookedTower, eaglespire, frostGiant, kingsblade, phoenix, reaper, spider, thunderHammer } from './myths';
+import { atlas, chromeKong, hangingGardens, orrery } from './giants';
+import { breach, crimsonSpan, gargoyle, titanDam } from './leviathans';
+import { moonPalace, shogun, whiteCitadel, worldTree } from './titans';
 
 /** One-off showpieces. Each is designed by hand and belongs to a style. `words` helps people find it. */
 export interface Wonder { style: string; name: string; words: string; look?: Look; make: (w: Sculptor) => void }
@@ -60,6 +63,18 @@ export const WONDERS: Wonder[] = [
   { style: 'classical', name: 'Hydra\'s Temple', words: 'hydra dragon heads monster greek myth hercules ruin temple', look: { turn: 14 }, make: hydra },
   { style: 'tropical', name: 'Kraken\'s Wreck', words: 'kraken octopus squid tentacles monster ship wreck pirate sea', look: { ground: 'water', turn: 18 }, make: kraken },
   { style: 'tropical', name: 'Nautilus Palace', words: 'shell nautilus snail spiral sea coral reef beach', look: { ground: 'water', turn: 14 }, make: nautilus },
+  { style: 'medieval', name: 'The White Citadel', words: 'city castle rings tiers mountain minas tirith gondor tower huge capital', look: { turn: 24, rise: 0.3 }, make: whiteCitadel },
+  { style: 'nordic', name: 'The World Tree', words: 'yggdrasil ash tree giant nine worlds norse odin treehouse branches', look: { turn: 16, rise: 0.12 }, make: worldTree },
+  { style: 'fantasy', name: 'Crescent Moon Palace', words: 'moon castle crescent stars cloud princess fairy night sky', look: { turn: 14, rise: 0.16 }, make: moonPalace },
+  { style: 'japanese', name: 'The Last Shogun', words: 'samurai warrior armour katana sword helmet giant statue general', look: { turn: 20 }, make: shogun },
+  { style: 'desert', name: 'The Hanging Gardens', words: 'babylon ziggurat terraces garden plants waterfall ancient wonder pyramid stairs', look: { turn: 30, rise: 0.36 }, make: hangingGardens },
+  { style: 'classical', name: 'Atlas', words: 'titan globe world earth sphere kneeling giant statue greek planet', look: { turn: 26, rise: 0.14 }, make: atlas },
+  { style: 'steampunk', name: 'The Grand Orrery', words: 'planets solar system sun saturn space observatory astronomy gears machine', look: { turn: 20, rise: 0.2 }, make: orrery },
+  { style: 'cyberpunk', name: 'Chrome Kong', words: 'king kong gorilla ape monkey robot skyscraper giant monster neon', look: { turn: 24, rise: 0.12 }, make: chromeKong },
+  { style: 'modern', name: 'Crimson Span', words: 'golden gate suspension bridge san francisco road cars sea landmark', look: { ground: 'water', turn: 34, rise: 0.22 }, make: crimsonSpan },
+  { style: 'brutalist', name: 'Titan Dam', words: 'dam hoover hydroelectric lake river waterfall concrete power gorge', look: { turn: 18, rise: 0.36 }, make: titanDam },
+  { style: 'tropical', name: 'The Breach', words: 'whale humpback jumping sea ocean animal giant splash boat', look: { ground: 'water', turn: 22, rise: 0.14 }, make: breach },
+  { style: 'gothic', name: 'The Gargoyle', words: 'gargoyle demon wings horns monster stone tower statue halloween', look: { turn: 24, rise: 0.08 }, make: gargoyle },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {

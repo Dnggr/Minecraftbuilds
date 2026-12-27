@@ -16,6 +16,9 @@ import { Card, Icon, SaveButton, focusTitle, num, pinterest, typeOf, useTitle } 
 
 const PHASE: Record<Phase, string> = { foundation: 'Foundation', walls: 'Walls', roof: 'Roof', detail: 'Outside detail', floors: 'Floors and stairs', rooms: 'Rooms', furniture: 'Furniture', lighting: 'Lighting' };
 const FILES: [FileKind, string][] = [['litematic', 'Litematica'], ['schem', 'WorldEdit']];
+/** Video formats, best first. */
+const KINDS = ['video/mp4;codecs=avc1.640033', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+const download = (data: Blob, name: string) => { const url = URL.createObjectURL(data), a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
 const SPEEDS = [0.5, 1, 2, 4];
 const stacks = (id: string, n: number) => {
   const sh = block(itemBlock(id)).shape, per = sh === 'bed' ? 1 : sh === 'sign' || sh === 'banner' ? 16 : 64;
@@ -50,7 +53,7 @@ function Guide({ m }: { m: BuildMeta }) {
     // Only moving through the build saves a place. Opening a link to some step does not overwrite where you were.
     player.onChange = () => { show(); if (player.finished) setStep(m.slug, m.steps + 1); else if (player.step >= 0) setStep(m.slug, player.step + 1); };
     show();
-    return () => { player.onChange = undefined; };
+    return () => { player.onChange = undefined; if (player.mode === 'lapse') player.overview(); };
   }, [player]);
   useEffect(() => {
     if (!player) return;
@@ -82,11 +85,20 @@ function Guide({ m }: { m: BuildMeta }) {
   const save = async (kind: FileKind) => {
     setSaving(kind); setTold('');
     try {
-      const { pack, schematic } = await import('../engine/schematic'), url = URL.createObjectURL(await pack(schematic(build!, m.name, kind))), a = document.createElement('a');
-      a.href = url; a.download = `${m.slug}.${kind}`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const { pack, schematic } = await import('../engine/schematic'); download(await pack(schematic(build!, m.name, kind)), `${m.slug}.${kind}`);
       setTold(`Saved ${m.slug}.${kind} to your downloads.`);
     } catch { setTold('Your browser could not make the file. Try a newer version of Chrome, Edge, Firefox or Safari.'); }
     setSaving('');
+  };
+  const lapsing = player?.mode === 'lapse', [film, setFilm] = useState('');
+  // Records the 3D view while the time-lapse runs. Stopping early throws the recording away.
+  const record = () => {
+    const type = KINDS.find((t) => MediaRecorder.isTypeSupported(t)), stream = viewer.current?.stream(); if (!stream || !type) { setFilm('Your browser cannot record video. Try a newer version of Chrome, Edge, Firefox or Safari.'); return; }
+    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 }), parts: Blob[] = []; let whole = false;
+    rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+    rec.onstop = () => { stream.getTracks().forEach((t) => t.stop()); if (!whole) { setFilm(''); return; } const ext = type.includes('mp4') ? 'mp4' : 'webm'; download(new Blob(parts, { type }), `${m.slug}.${ext}`); setFilm(`Saved ${m.slug}.${ext} to your downloads.`); };
+    viewer.current!.stepBack(); player!.lapse(); rec.start(1000); setFilm('Recording. Keep this tab open until it is done.');
+    const wait = setInterval(() => { if (player!.mode === 'lapse') { whole = player!.landed; return; } clearInterval(wait); rec.stop(); }, 100);
   };
   return <main id="main" class="guide">
     <div class="work" ref={work}>
@@ -105,7 +117,7 @@ function Guide({ m }: { m: BuildMeta }) {
           <StepBar build={build} count={m.steps} step={step} disabled={!player} onPick={(i) => (i < 0 ? player!.overview() : start(i, 'step'))} />
           <div class="keys">
             <button type="button" aria-label="Previous step" disabled={!player || step < 0} onClick={() => player!.prev()}><Icon n="prev" /></button>
-            <button type="button" class="play" disabled={!player} onClick={() => player!.toggle()}><Icon n={player?.playing ? 'pause' : 'play'} />{player?.playing ? 'Pause' : step < 0 ? 'Play' : 'Play on'}</button>
+            <button type="button" class="play" disabled={!player} onClick={() => player!.toggle()}><Icon n={player?.playing ? 'pause' : 'play'} />{lapsing ? 'Stop' : player?.playing ? 'Pause' : step < 0 ? 'Play' : 'Play on'}</button>
             <button type="button" aria-label="Next step" disabled={!player} onClick={() => (step < 0 ? start(0, 'step') : player!.next())}><Icon n="next" /></button>
             <div class="speed" role="group" aria-label="Speed">{SPEEDS.map((v) => <button key={v} type="button" aria-pressed={store.speed === v} aria-label={`${v} times speed`} onClick={() => { setSpeed(v); if (player) player.speed = v; }}>{v}×</button>)}</div>
           </div>
@@ -131,6 +143,11 @@ function Guide({ m }: { m: BuildMeta }) {
           <div class="row"><button type="button" class="btn" disabled={!player} onClick={() => start(going ? resume - 1 : 0, 'step')}>{going ? `Continue at step ${resume}` : player?.finished ? 'Build it again' : 'Start building'}</button><SaveButton m={m} wide />
             {going && <button type="button" class="link" onClick={() => { clearStep(m.slug); start(0, 'step'); }}>Start over</button>}</div>
           <dl class="facts"><div><dt>Level</dt><dd>{LEVELS[m.level]}</dd></div><div><dt>Blocks</dt><dd>{num(m.blocks)}</dd></div><div><dt>Plot</dt><dd>{m.w} by {m.d}</dd></div><div><dt>Height</dt><dd>{m.h}</dd></div></dl>
+          {view === 'ready' && <><h2>Watch it rise</h2>
+          <p class="hint">The whole outside goes up in about 25 seconds while the camera circles it.</p>
+          <div class="row"><button type="button" class="btn quiet" onClick={() => { if (lapsing) player!.overview(); else { setRoof(false); viewer.current?.stepBack(); player!.lapse(); } }}>{lapsing ? 'Stop' : 'Play the time-lapse'}</button>
+            {typeof MediaRecorder !== 'undefined' && <button type="button" class="btn quiet" disabled={lapsing} onClick={() => { setRoof(false); record(); }}>Save it as a video</button>}</div>
+          <p class="hint" role="status">{film}</p></>}
           <h2>Steps</h2>
           <ol class="steps">{(build?.steps ?? []).map((st, i) => <li key={i} class={st.phase}><button type="button" onClick={() => start(i, 'step')}><i />{st.title}</button></li>)}</ol>
           <h2>Everything you need</h2>

@@ -1,5 +1,5 @@
 import { block } from './blocks';
-import { DX, DZ, Grid, Rng, hash3, key, opp } from './grid';
+import { DX, DZ, Grid, Rng, hash3, key, opp, least, most } from './grid';
 import type { Plan, Vol } from './plans';
 import type { Palette, RoofKind, Style, WallCtx, WinTrim } from './styles';
 
@@ -58,7 +58,7 @@ export class Shell {
       v.region.push(s);
     }
     const dv = this.vols[plan.door];
-    this.door = { x: Math.round(dv.cx), z: Math.max(...[...dv.mask[0]].filter((c) => ux(c) === Math.round(dv.cx)).map(uz)), y: this.raise + 1 };
+    this.door = { x: Math.round(dv.cx), z: most([...dv.mask[0]].filter((c) => ux(c) === Math.round(dv.cx)).map(uz)), y: this.raise + 1 };
     for (let i = 1; i <= this.raise + 7; i++) for (let a = -1; a <= 1; a++) this.lane.add(k2(this.door.x + a, this.door.z + i));
   }
 
@@ -108,7 +108,7 @@ export class Shell {
   foundation() {
     const { p, g, raise } = this;
     const all = new Set(this.vols.flatMap((v) => [...v.mask[0]]));
-    const w = Math.max(...[...all].map(ux)) - Math.min(...[...all].map(ux)) + 1, d = Math.max(...[...all].map(uz)) - Math.min(...[...all].map(uz)) + 1;
+    const w = most([...all].map(ux)) - least([...all].map(ux)) + 1, d = most([...all].map(uz)) - least([...all].map(uz)) + 1;
     const stilt = this.style.stilts;
     const size = `The whole outline is ${w} blocks wide and ${d} blocks deep.`;
     if (raise > 0) {
@@ -142,7 +142,7 @@ export class Shell {
   runs(v: V, k: number): { f: number; cells: number[] }[] {
     const out: { f: number; cells: number[] }[] = [];
     const m = v.mask[k], xs = [...m].map(ux), zs = [...m].map(uz);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const x0 = least(xs), x1 = most(xs), z0 = least(zs), z1 = most(zs);
     for (let f = 0; f < 4; f++) {
       const cells = [...m].filter((c) => (f === 0 ? uz(c) === z0 : f === 2 ? uz(c) === z1 : f === 1 ? ux(c) === x1 : ux(c) === x0)).sort((a, b) => a - b);
       out.push({ f, cells });
@@ -195,7 +195,7 @@ export class Shell {
 
   walls() {
     const { g, p, H, style } = this;
-    const maxS = Math.max(...this.vols.map((v) => v.S));
+    const maxS = most(this.vols.map((v) => v.S));
     for (const v of this.vols) this.planRoof(v);
     for (const v of this.vols) for (let k = 0; k < v.S; k++) this.planWindows(v, k);
     const byPrio = [...this.vols].sort((a, b) => a.prio - b.prio);
@@ -331,7 +331,7 @@ export class Shell {
     const { p } = this, S = v.S, base = this.plane(S), g0 = v.grow[S - 1];
     const emits: Emit[] = [], low = new Map<number, number>();
     const m = v.mask[S - 1], xs = [...m].map(ux), zs = [...m].map(uz);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const x0 = least(xs), x1 = most(xs), z0 = least(zs), z1 = most(zs);
     let kind = v.roof;
     const half = (v.axis === 1 ? z1 - z0 : x1 - x0) / 2, minHalf = Math.min(x1 - x0, z1 - z0) / 2;
     if (kind === 'steep' && half > 5) kind = 'gable';
@@ -437,7 +437,7 @@ export class Shell {
           put(x, yy, z, slope ? R.stair : y === 0 && domeish ? p.floor2 : R.full, slope ? dom : 0);
         }
       }
-      const peak = Math.max(...emits.map((e) => e.y));
+      const peak = most(emits.map((e) => e.y));
       if (!glass && v.shape !== 'rect') put(Math.round(cx), peak + 1, Math.round(cz), p.base.wall ?? p.wood.fence);
     }
     this.roofParts.set(v, { kind, emits, low, flat: flatKind });

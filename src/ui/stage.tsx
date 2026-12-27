@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Build } from '../engine/generate';
 import type { BuildMeta } from '../engine/catalog';
 import { styleById } from '../engine/styles';
-import type { Player } from '../player';
+import { LAPSE, LEAD, type Player } from '../player';
 import type { Viewer } from '../viewer/viewer';
 import { pic, reduced } from './util';
 
@@ -26,7 +26,8 @@ export function Stage({ m, build, player, spin, whole, onViewer, onState, onBloc
       const sync = () => {
         if (player.step !== shown) { const first = shown === null; shown = player.step; v!.setStep(shown < 0 ? null : shown, first); }
         at = player.p;
-        if (player.step < 0) v!.finish(); else v!.setProgress(player.p, player.fall);
+        v!.onTime = player.mode === 'lapse'; v!.orbit = player.mode === 'lapse' && !player.landed && !reduced() ? (2 * Math.PI) / (LEAD + LAPSE) : 0;
+        if (player.step < 0 && player.mode !== 'lapse') v!.finish(); else v!.setProgress(player.p, player.fall);
         if (player.current !== seen) { seen = player.current; onBlock?.(seen); }
       };
       // Buttons move the player between frames, so compare rather than trust tick alone.
@@ -45,9 +46,9 @@ export function Stage({ m, build, player, spin, whole, onViewer, onState, onBloc
     <div class="host" ref={host} />
   </div>;
 }
-/** Builds off the main paint, so the page appears before the generator runs. */
-export function useBuild(m: BuildMeta | undefined, load: (m: BuildMeta) => Build): Build | null {
+/** The page appears first. The build follows from a worker. */
+export function useBuild(m: BuildMeta | undefined, load: (m: BuildMeta) => Promise<Build>): Build | null {
   const [b, set] = useState<{ slug: string; build: Build } | null>(null);
-  useEffect(() => { if (!m) return; let off = false; const t = setTimeout(() => { if (!off) set({ slug: m.slug, build: load(m) }); }, 30); return () => { off = true; clearTimeout(t); }; }, [m?.slug]);
+  useEffect(() => { if (!m) return; let off = false; const t = setTimeout(() => load(m).then((build) => { if (!off) set({ slug: m.slug, build }); }), 30); return () => { off = true; clearTimeout(t); }; }, [m?.slug]);
   return b && b.slug === m?.slug ? b.build : null;
 }

@@ -1,3 +1,4 @@
+import { least, most } from '../engine/grid';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { block } from '../engine/blocks';
@@ -19,6 +20,10 @@ export class Viewer {
   /** Set when the person has moved the camera, so steps stop moving it for them. */
   held = false;
   onFrame?: (dt: number) => void;
+  /** Turns the camera around the build by itself, in radians a second. */
+  orbit = 0;
+  /** Keep to the clock even where frames are slow, rather than playing in slow motion. */
+  onTime = false;
 
   constructor(private canvas: HTMLCanvasElement, public build: Build, private opts: ViewOpts = {}) {
     const st = styleById(build.id.style), dusk = build.dusk ?? !!st.dusk;
@@ -75,7 +80,7 @@ export class Viewer {
     let lo = [x0, 0, z0], hi = [x1 + 1, max[1] + 1, z1 + 2], el = this.build.rise ?? (this.build.id.type === 'wonder' ? 0.2 : 0.4), az = this.build.turn === undefined ? 0.62 : (this.build.turn * Math.PI) / 180, k = 1;
     if (st && st.cut !== null) {
       const cs = cells.slice(st.from, st.to);
-      lo = [Math.min(...cs.map((c) => c.x)), Math.min(...cs.map((c) => c.y)), Math.min(...cs.map((c) => c.z))]; hi = [Math.max(...cs.map((c) => c.x)) + 1, Math.max(...cs.map((c) => c.y)), Math.max(...cs.map((c) => c.z)) + 1];
+      lo = [least(cs.map((c) => c.x)), least(cs.map((c) => c.y)), least(cs.map((c) => c.z))]; hi = [most(cs.map((c) => c.x)) + 1, most(cs.map((c) => c.y)), most(cs.map((c) => c.z)) + 1];
       hi[1] = Math.min(hi[1], st.cut); lo[1] = Math.min(lo[1], hi[1]);
       const grow = Math.max(0, 11 - (hi[0] - lo[0]), 11 - (hi[2] - lo[2])) / 2; lo[0] -= grow; hi[0] += grow; lo[2] -= grow; hi[2] += grow;
       el = 0.98; az = 0.42; k = 0.98;
@@ -134,7 +139,7 @@ export class Viewer {
     const st = this.build.steps[this.shownStep];
     // Chains that hang from a ceiling we have lifted off would float, so they go with it.
     let cut = st?.cut ?? null, from = this.shownStep + (st?.phase === 'lighting' ? 1 : 0);
-    if (cut === null && this.roofOff) { const rooms = this.build.steps.filter((s) => s.cut !== null); cut = Math.max(...rooms.map((s) => s.cut!)); from = 1e6; }
+    if (cut === null && this.roofOff) { const rooms = this.build.steps.filter((s) => s.cut !== null); cut = most(rooms.map((s) => s.cut!)); from = 1e6; }
     if (cut === null) this.lift = { from: this.u.uLift.value, to: 0, t: 0 };
     else {
       const was = this.u.uCut.value, down = this.u.uLift.value;
@@ -145,6 +150,8 @@ export class Viewer {
     this.dirty = true; this.r.shadowMap.needsUpdate = true;
   }
   resetView() { this.held = false; this.glide(...this.pose(this.shownStep < 0 ? null : this.shownStep)); }
+  /** Starting place for a full turn: the best view, a step further back so nothing leaves the frame on the way round. */
+  stepBack() { const [p, t] = this.pose(null); this.held = false; this.move = null; this.cam.position.copy(p.sub(t).multiplyScalar(1.16).add(t)); this.ctl.target.copy(t); this.ctl.update(); this.dirty = true; }
   zoom(k: number) { this.held = true; const t = this.ctl.target, p = t.clone().add(this.cam.position.clone().sub(t).multiplyScalar(k)); this.glide(p, t.clone(), 0.25); }
   turn(a: number) { this.held = true; const t = this.ctl.target; this.glide(this.cam.position.clone().sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), a).add(t), t.clone(), 0.35); }
   private glide(p: THREE.Vector3, t: THREE.Vector3, d = 1.1) {
@@ -155,7 +162,7 @@ export class Viewer {
   private tick = (now: number) => {
     if (this.dead) return;
     this.raf = requestAnimationFrame(this.tick);
-    const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
+    const dt = Math.min(this.onTime ? 0.5 : 0.05, (now - (this.last || now)) / 1000); this.last = now;
     this.onFrame?.(dt);
     if (this.move) {
       const m = this.move; m.t = Math.min(1, m.t + dt / m.d); const k = ease(m.t);
@@ -164,11 +171,13 @@ export class Viewer {
       let dth = b.theta - a.theta; if (dth > Math.PI) dth -= 2 * Math.PI; if (dth < -Math.PI) dth += 2 * Math.PI;
       this.cam.position.setFromSpherical(new THREE.Spherical(a.radius + (b.radius - a.radius) * k, a.phi + (b.phi - a.phi) * k, a.theta + dth * k)).add(t);
       this.ctl.target.copy(t); this.dirty = true; if (m.t >= 1) this.move = null;
-    } else if (this.opts.spin && !this.held) { const t = this.ctl.target; this.cam.position.sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.12).add(t); this.dirty = true; }
+    } else if ((this.opts.spin || this.orbit) && !this.held) { const t = this.ctl.target; this.cam.position.sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * (this.orbit || 0.12)).add(t); this.dirty = true; }
     if (this.lift.t < 1) { this.lift.t = Math.min(1, this.lift.t + dt / 0.7); this.u.uLift.value = this.lift.from + (this.lift.to - this.lift.from) * ease(this.lift.t); if (this.lift.t >= 1 && this.lift.to === 0) this.u.uCut.value = 999; this.dirty = true; this.r.shadowMap.needsUpdate = true; }
     this.ctl.update();
     if (this.dirty) { this.dirty = false; this.r.render(this.scene, this.cam); }
   };
+  /** The picture as a live video. Older browsers cannot do this. */
+  stream(): MediaStream | null { return this.canvas.captureStream?.(30) ?? null; }
   renderNow() { this.r.shadowMap.needsUpdate = true; this.r.render(this.scene, this.cam); }
   dispose() {
     this.dead = true; cancelAnimationFrame(this.raf); this.ro?.disconnect(); this.ctl.dispose(); this.parts.forEach((p) => p.dispose()); this.sun.dispose(); this.r.dispose();

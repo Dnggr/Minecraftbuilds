@@ -36,10 +36,10 @@ export function find(q: Query): BuildMeta[] {
   const by: Record<string, (a: BuildMeta, b: BuildMeta) => number> = { small: (a, b) => a.blocks - b.blocks, big: (a, b) => b.blocks - a.blocks, easy: (a, b) => a.level - b.level || a.blocks - b.blocks, hard: (a, b) => b.level - a.level || b.blocks - a.blocks, name: (a, b) => a.name.localeCompare(b.name) };
   if (by[q.sort]) return out.sort(by[q.sort]);
   // Unsorted lists deal the styles out in turn, so the first screen shows the range.
-  if (q.style) return out.sort((a, b) => +(b.type === 'wonder') - +(a.type === 'wonder'));
+  if (q.style) return out.sort((a, b) => +(b.type === 'wonder') - +(a.type === 'wonder') || (a.type === 'wonder' && b.type === 'wonder' ? b.blocks - a.blocks : 0));
   const place = new Map<string, number>(), n: Record<string, number> = {};
   for (const m of out) { const i = n[m.style] = (n[m.style] ?? -1) + 1; place.set(m.slug, i * 100 + STYLES.findIndex((s) => s.id === m.style)); }
-  // Stride through the types as well: 16 types in steps of 5. One wonder from each style opens the list, the rest follow a screen later.
-  if (!q.type) for (const m of out) if (m.type === 'wonder') place.set(m.slug, (m.v ? m.v * 200 : -100) + STYLES.findIndex((x) => x.id === m.style)); else { const s = STYLES.findIndex((x) => x.id === m.style), t = TYPES.findIndex((x) => x.id === m.type); place.set(m.slug, (((t * 13 + s * 3) % 16) + m.v * 16) * 100 + s); }
+  // Stride through the types as well: 16 types in steps of 5. The largest wonder of each style opens the list, the rest follow a screen later.
+  if (!q.type) for (const m of out) if (m.type === 'wonder') place.set(m.slug, (m.v === 4 ? -100 : (m.v + 1) * 200 - 100) + STYLES.findIndex((x) => x.id === m.style)); else { const s = STYLES.findIndex((x) => x.id === m.style), t = TYPES.findIndex((x) => x.id === m.type); place.set(m.slug, (((t * 13 + s * 3) % 16) + m.v * 16) * 100 + s); }
   return out.sort((a, b) => place.get(a.slug)! - place.get(b.slug)!);
 }

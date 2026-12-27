@@ -1,3 +1,5 @@
+import { generate, plain } from '../src/engine/generate';
+import { facesOf } from '../src/viewer/faces';
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../src/engine/catalog';
 import { Player, readStep } from '../src/player';
@@ -23,7 +25,7 @@ describe('search', () => {
   it('opens with a mix of styles', () => expect(new Set(find(BLANK).slice(0, 12).map((m) => m.style)).size).toBe(12));
   it('understands the words people use', () => {
     expect(find({ ...BLANK, q: 'viking' }).every((m) => m.style === 'nordic')).toBe(true); expect(find({ ...BLANK, q: 'church' }).every((m) => m.type === 'temple' || m.slug === 'gothic-cathedral-of-spires')).toBe(true);
-    expect(new Set(find({ ...BLANK, q: 'punk' }).map((m) => m.style))).toEqual(new Set(['steampunk', 'cyberpunk'])); expect(find({ ...BLANK, q: 'brutalism' }).length).toBe(52);
+    expect(new Set(find({ ...BLANK, q: 'punk' }).map((m) => m.style))).toEqual(new Set(['steampunk', 'cyberpunk'])); expect(find({ ...BLANK, q: 'brutalism' }).length).toBe(53);
     for (const [q, slug] of [['dragon', 'medieval-dragonfall-keep'], ['pirate ship', 'medieval-crimson-galleon'], ['robot', 'cyberpunk-titan-mech'], ['volcano', 'tropical-mount-ember'], ['egypt', 'desert-golden-sphinx'], ['octopus', 'tropical-krakens-wreck'], ['thor', 'nordic-thunder-hammer'], ['wizard', 'fantasy-crooked-spire'], ['train', 'steampunk-iron-colossus-express'], ['kitsune', 'japanese-nine-tailed-fox']]) expect(find({ ...BLANK, q }).map((m) => m.slug), q).toContain(slug);
     expect(find({ ...BLANK, q: 'Medieval TAVERN' }).length).toBe(3);
   });
@@ -33,13 +35,22 @@ describe('search', () => {
   it('sorts', () => { const l = find({ ...BLANK, sort: 'small' }).map((m) => m.blocks); expect(l).toEqual([...l].sort((a, b) => a - b)); });
 });
 describe('catalog', () => {
-  it('has four wonders in every style, all of them big', () => {
+  it('has five wonders in every style, all of them big', () => {
     const l = CATALOG.filter((m) => m.type === 'wonder'), n: Record<string, number> = {}; for (const m of l) n[m.style] = (n[m.style] ?? 0) + 1;
-    expect(Object.values(n)).toEqual(Array(12).fill(4)); for (const m of l) { expect(m.blocks, m.slug).toBeGreaterThan(4500); expect(m.rooms, m.slug).toBeGreaterThanOrEqual(3); expect(m.steps, m.slug).toBeGreaterThanOrEqual(20); }
+    expect(Object.values(n)).toEqual(Array(12).fill(5)); for (const m of l) { expect(m.blocks, m.slug).toBeGreaterThan(4500); expect(m.rooms, m.slug).toBeGreaterThanOrEqual(3); expect(m.steps, m.slug).toBeGreaterThanOrEqual(20); }
   });
   it('has no simple buildings', () => { for (const m of CATALOG) if (m.type !== 'wonder') { expect(m.blocks, m.slug).toBeGreaterThan(2500); expect(m.rooms, m.slug).toBeGreaterThanOrEqual(7); expect(m.steps, m.slug).toBeGreaterThanOrEqual(30); } });
 });
+describe('worker', () => {
+  it('can send a build to the page', () => { for (const k of ['wonder', 'castle']) { const m = CATALOG.find((x) => x.type === k)!, b = generate({ style: m.style, type: m.type, v: m.v, seed: m.seed }), c = structuredClone({ ...plain(b), faces: facesOf(b) }); expect(c.materials.reduce((n, q) => n + q[1], 0)).toBe(m.blocks); expect(c.steps.length).toBe(m.steps); expect(c.faces.solid.p.length / 12).toBe(c.faces.solid.i.length / 6); } });
+});
 describe('player', () => {
+  it('runs the time-lapse over the outside only, in about 27 seconds', () => {
+    const p = new Player([{ from: 0, to: 6000, cut: null }, { from: 6000, to: 9000, cut: null }, { from: 9000, to: 9900, cut: 5 }]); let steps = 0, top = 0; p.onChange = () => { if (p.step >= 0) steps++; };
+    p.lapse(); expect([p.p, p.playing, p.step]).toEqual([0, true, -1]); for (let i = 0; i < 26 * 60; i++) { p.tick(1 / 60); top = Math.max(top, p.p); } expect([p.landed, top]).toEqual([true, 9000]);
+    for (let i = 0; i < 2 * 60; i++) p.tick(1 / 60); expect([p.playing, p.p, p.finished, steps]).toEqual([false, 9900, false, 0]);
+    p.lapse(); p.tick(1); p.toggle(); expect([p.playing, p.p]).toEqual([false, 9900]);
+  });
   const steps = [{ from: 0, to: 40 }, { from: 40, to: 41 }, { from: 41, to: 400 }], run = (p: Player, secs: number) => { for (let i = 0; i < secs * 60; i++) p.tick(1 / 60); };
   it('starts on the finished building', () => { const p = new Player(steps); expect([p.step, p.p, p.playing]).toEqual([-1, 400, false]); });
   it('plays the whole build and stops', () => { const p = new Player(steps); p.play(); expect(p.step).toBe(0); run(p, 30); expect([p.step, p.finished, p.playing]).toEqual([-1, true, false]); });

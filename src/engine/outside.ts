@@ -1,3 +1,4 @@
+import { least, most } from './grid';
 import { Shell, k2, ux, uz, type V } from './shell';
 
 /** Shared helpers for everything that is placed around a finished shell. */
@@ -14,7 +15,7 @@ export function hang(s: Shell, x: number, y: number, z: number, b = 'lantern') {
 export const mainVol = (s: Shell) => s.vols[s.plan.door];
 export const biggest = (s: Shell) => s.vols.reduce((a, b) => (b.w * b.d * b.S > a.w * a.d * a.S ? b : a));
 export const tallest = (s: Shell) => s.vols.reduce((a, b) => (b.S > a.S ? b : a));
-export const bounds = (v: V, k: number) => { const xs = [...v.mask[k]].map(ux), zs = [...v.mask[k]].map(uz); return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; };
+export const bounds = (v: V, k: number) => { const xs = [...v.mask[k]].map(ux), zs = [...v.mask[k]].map(uz); return { x0: least(xs), x1: most(xs), z0: least(zs), z1: most(zs) }; };
 /** Height up to which the outer wall stays in line with the ground floor. */
 export const flushTop = (s: Shell, v: V) => { const k = v.grow.findIndex((g) => g < v.grow[0]); return s.plane(k < 0 ? v.S : k); };
 export const winHit = (s: Shell, x: number, y: number, z: number) => s.winAt.has(y * 65536 + k2(x, z));
@@ -23,5 +24,5 @@ export const roofTop = (s: Shell, x: number, z: number) => { for (let y = 90; y 
 export function plot(s: Shell) {
   const f = [...s.footprint(2)], xs = f.map(ux), zs = f.map(uz);
   const big = s.plan.extras.includes('curtain') ? 3 : 0;
-  return { x0: Math.min(...xs) - 7 - big, x1: Math.max(...xs) + 7 + big, z0: Math.min(...zs) - 5 - big, z1: Math.max(...zs) + 9 + big };
+  return { x0: least(xs) - 7 - big, x1: most(xs) + 7 + big, z0: least(zs) - 5 - big, z1: most(zs) + 9 + big };
 }

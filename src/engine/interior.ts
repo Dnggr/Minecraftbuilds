@@ -1,5 +1,5 @@
 import { GRAIN, block, hasBlock } from './blocks';
-import { DX, DZ, opp } from './grid';
+import { DX, DZ, opp, least, most } from './grid';
 import type { RoomKind } from './plans';
 import { ORD, Shell, k2, nice, ux, uz, type V } from './shell';
 
@@ -17,7 +17,7 @@ const ROOM_NAME: Record<RoomKind, string> = {
 };
 
 export function interior(s: Shell): Room[] {
-  const reserved = Array.from({ length: Math.max(...s.vols.map((v) => v.S)) }, () => new Set<number>());
+  const reserved = Array.from({ length: most(s.vols.map((v) => v.S)) }, () => new Set<number>());
   const keepOpen = reserved.map(() => new Set<number>());
   const { door } = s;
   for (let i = 1; i <= 2; i++) reserved[0].add(k2(door.x, door.z - i));
@@ -141,7 +141,7 @@ function linkRooms(s: Shell, reserved: Set<number>[], keepOpen: Set<number>[]) {
   const left = nodes.filter((n) => !done.has(id(n)));
   if (left.length) throw new Error(`Unreachable: ${left.map((n) => `${n.v.label} storey ${n.k}`).join(', ')}`);
   // Lay the upper floors now that the stair openings are known.
-  const maxS = Math.max(...s.vols.map((v) => v.S));
+  const maxS = most(s.vols.map((v) => v.S));
   for (let k = 1; k < maxS; k++) {
     const y = s.plane(k), fl = flights.filter((f) => f.k === k);
     const here = s.vols.filter((v) => k < v.S && !v.voids.includes(k));
@@ -161,17 +161,17 @@ function linkRooms(s: Shell, reserved: Set<number>[], keepOpen: Set<number>[]) {
 // ---- Rooms -----------------------------------------------------------------
 function partition(s: Shell, reserved: Set<number>[]): Room[] {
   const rooms: Room[] = [];
-  const maxS = Math.max(...s.vols.map((v) => v.S));
+  const maxS = most(s.vols.map((v) => v.S));
   for (let k = 0; k < maxS; k++) {
     const walls: { put: () => void; name: string }[] = [];
     for (const v of s.vols) {
       if (k >= v.S || v.voids.includes(k)) continue;
       const reg = v.region[k], kinds = v.rooms[k] ?? ['storage'], y = s.plane(k) + 1;
       if (!reg.size) continue;
-      const xs = [...reg].map(ux), zs = [...reg].map(uz), W = Math.max(...xs) - Math.min(...xs) + 1, D = Math.max(...zs) - Math.min(...zs) + 1;
+      const xs = [...reg].map(ux), zs = [...reg].map(uz), W = most(xs) - least(xs) + 1, D = most(zs) - least(zs) + 1;
       let split: Set<number>[] | null = null;
       if (kinds.length > 1 && v.shape === 'rect') {
-        const alongX = W >= D, a0 = alongX ? Math.min(...xs) : Math.min(...zs), L = alongX ? W : D, pos = (c: number) => (alongX ? ux(c) : uz(c));
+        const alongX = W >= D, a0 = alongX ? least(xs) : least(zs), L = alongX ? W : D, pos = (c: number) => (alongX ? ux(c) : uz(c));
         const cand = Array.from({ length: Math.max(0, L - 6) }, (_, i) => a0 + 3 + i).sort((p, q) => Math.abs(p - a0 - (L - 1) / 2) - Math.abs(q - a0 - (L - 1) / 2));
         for (const p of cand) {
           const line = [...reg].filter((c) => pos(c) === p).sort((a, b) => a - b);
@@ -361,11 +361,11 @@ export function furnish(s: Shell, room: Room, reserved: Set<number>) {
   };
   const all = [...room.cells].sort((a, b) => a - b);
   const cx = all.reduce((t, c) => t + ux(c), 0) / area, cz = all.reduce((t, c) => t + uz(c), 0) / area;
-  const zs = all.map(uz), zMin = Math.min(...zs);
+  const zs = all.map(uz), zMin = least(zs);
   // Pews form rows, so they get their own layout.
   const doPews = () => {
     let n = 0; const it = lib.pew();
-    for (let z = zMin + 5; z <= Math.max(...zs) - 3; z += 2) for (const x of [Math.round(room.v.cx) - 4, Math.round(room.v.cx) + 2]) if (attempt(it, k2(x, z), 0)) n++;
+    for (let z = zMin + 5; z <= most(zs) - 3; z += 2) for (const x of [Math.round(room.v.cx) - 4, Math.round(room.v.cx) + 2]) if (attempt(it, k2(x, z), 0)) n++;
     if (n) placed.set(`${n} pews facing the altar`, 1);
   };
   // Big rooms get a second round of everything that can sensibly repeat.
@@ -422,7 +422,7 @@ const HANGABLE = (s: Shell, x: number, y: number, z: number) => { const c = s.g.
 
 export function light(s: Shell, rooms: Room[], reserved: Set<number>[]) {
   const { p } = s, rod = p.lamp === 'end_rod', lamp = p.lamp;
-  const maxK = Math.max(...rooms.map((r) => r.k)), lv = lightMap(s);
+  const maxK = most(rooms.map((r) => r.k)), lv = lightMap(s);
   for (let k = 0; k <= maxK; k++) {
     const here = rooms.filter((r) => r.k === k);
     s.begin('lighting', `Light the ${here[0]?.name ?? `${ORD[k]} floor`}`, `Hang ${nice(lamp)} from the ceiling so no floor block is dark.`,

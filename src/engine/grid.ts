@@ -63,3 +63,7 @@ export const hash3 = (x: number, y: number, z: number) => {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
+
+/** Smallest and largest of a list. Math.min(...list) runs out of stack on lists as long as these, first of all in a worker. */
+export const least = (l: Iterable<number>) => { let m = Infinity; for (const v of l) if (v < m) m = v; return m; };
+export const most = (l: Iterable<number>) => { let m = -Infinity; for (const v of l) if (v > m) m = v; return m; };
