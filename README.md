@@ -1,6 +1,6 @@
 # Blockwright
 
-A library of 636 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. None of them is a small box: every build joins several wings or towers and stands in its own grounds, with 7 to 29 furnished rooms. On top of those, 60 one-off wonders, five per style, are sculpted by hand: a city in seven rings, a palace on a crescent moon, a leaping whale, a dam with a lake behind it, a dragon on a ruined keep, a giant mech and more, all hollow and furnished. The largest has about 90,000 blocks. A time-lapse builds the whole outside in 25 seconds and can be saved as a video. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer. Any build can also be saved as a Litematica (`.litematic`) or WorldEdit (`.schem`) file.
+A library of 648 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. None of them is a small box: every build joins several wings or towers and stands in its own grounds, with 7 to 29 furnished rooms. On top of those, 72 one-off wonders, six per style, are sculpted by hand: a pop-up storybook with a castle, a city in seven rings, a palace on a crescent moon, a leaping whale, a dam with a lake behind it, a dragon on a ruined keep, a giant mech and more, all hollow and furnished. The largest has about 107,000 blocks. You can walk through any build at eye height, from the front path up every ladder. A time-lapse builds the whole outside in 25 seconds and can be saved as a video. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer. Any build can also be saved as a Litematica (`.litematic`) or WorldEdit (`.schem`) file.
 
 ## Run it
 
@@ -23,7 +23,7 @@ Set `SITE_URL` (for example `https://example.com`) at build time to get absolute
 | Folder | What is in it |
 | --- | --- |
 | `src/engine` | Turns a style, a building type, a variant and a seed into an ordered list of blocks. The same input always gives the same building. |
-| `src/viewer` | Draws the textures and the 3D view. |
+| `src/viewer` | Draws the textures and the 3D view, and moves the person who walks through it (`walk.ts`). |
 | `src/ui` | The pages. |
 | `src/data/catalog.json` | Name, seed and facts for every build. Buildings are generated in the browser, not downloaded. |
 | `src/engine/schematic.ts`, `states.ts` | Write a build as a Litematica or WorldEdit file with the exact state of every block (Java 1.21.4). |
@@ -37,6 +37,7 @@ To add a style, add an entry to `STYLES` in `src/engine/styles.ts`, pick a featu
 
 - Every block can be placed when the guide asks for it, against something already standing.
 - A player can walk from the front path into every room on every floor.
+- In a sample of builds, the walker on the page really gets from the path to every room.
 - No floor block indoors is dark, and every room has furniture.
 - Every block state exists in the game (Java 1.21.4), nothing that falls hangs in the air, and every chest can open.
 - The written instruction for a step names only blocks that step really uses.

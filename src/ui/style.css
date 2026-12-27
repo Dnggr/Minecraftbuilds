@@ -147,3 +147,13 @@ main > section:not(.hero) { padding-top: 84px; }
   .hero-stage { height: 90svh; min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Walking through a build */
+.stroll { position: absolute; inset: 0 0 76px; pointer-events: none; } .keyhint { position: absolute; left: 14px; top: 14px; right: 14px; width: fit-content; margin: 0; background: #fff; padding: 10px 14px; max-width: 48ch; }
+.pad { position: absolute; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template: "x f y . u" 52px "l b r . d" 52px / 64px 76px 64px 1fr 76px; gap: 6px; }
+.pad button { pointer-events: auto; border: 0; background: rgb(255 255 255 / .86); color: var(--ink); font-weight: 700; padding: 0 4px; clip-path: var(--notch); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .pad button:active { background: var(--sun); } .pad button:focus-visible { outline-offset: -7px; }
+.pad .f { grid-area: f; } .pad .l { grid-area: l; } .pad .b { grid-area: b; } .pad .r { grid-area: r; } .pad .u { grid-area: u; } .pad .d { grid-area: d; }
+.walkbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; } .walkbar label { display: flex; align-items: center; gap: 10px; min-width: 0; } .walkbar select { min-width: 0; height: 44px; font: inherit; font-weight: 700; padding: 0 10px; border: 3px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .pad { display: none; } }
+@media (hover: none), (pointer: coarse) { .keyhint { display: none; } }
+@media (max-width: 900px) { .walkbar { padding: 12px; } }

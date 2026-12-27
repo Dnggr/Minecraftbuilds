@@ -9,7 +9,7 @@ const FULL = (b: string) => block(b).solid;
 const SOFT = new Set(['carpet', 'plant', 'torch', 'vine', 'sign', 'banner', 'candle', 'ladder']);
 export const passable = (b: string | undefined) => !b || SOFT.has(block(b).shape);
 
-const ROOM_NAME: Record<RoomKind, string> = {
+export const ROOM_NAME: Record<RoomKind, string> = {
   studio: 'living room', living: 'living room', kitchen: 'kitchen', dining: 'dining room', bedroom: 'bedroom', master: 'main bedroom', study: 'study', bath: 'bathroom',
   library: 'library', shop: 'shop floor', stock: 'stock room', bar: 'bar', forge: 'forge', workshop: 'workshop', chapel: 'prayer hall', vestry: 'entrance room',
   throne: 'throne room', barracks: 'barracks', armory: 'armory', stable: 'stable', hayloft: 'hayloft', garden: 'garden room', storage: 'storage room', office: 'office',

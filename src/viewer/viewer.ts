@@ -5,6 +5,7 @@ import { block } from '../engine/blocks';
 import type { Build } from '../engine/generate';
 import { styleById } from '../engine/styles';
 import { buildMeshes, textureArray, uniforms } from './mesh';
+import { Walker, still } from './walk';
 import { TEX_INDEX, averageColour } from './textures';
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -24,6 +25,8 @@ export class Viewer {
   orbit = 0;
   /** Keep to the clock even where frames are slow, rather than playing in slow motion. */
   onTime = false;
+  /** Set while someone walks through the build. */
+  walker: Walker | null = null; readonly input = still(); onRoom?: (room: number) => void; private inRoom = -2;
 
   constructor(private canvas: HTMLCanvasElement, public build: Build, private opts: ViewOpts = {}) {
     const st = styleById(build.id.style), dusk = build.dusk ?? !!st.dusk;
@@ -50,6 +53,7 @@ export class Viewer {
     Object.assign(this.ctl, { enableDamping: !opts.still, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.495, minDistance: 5, maxDistance: rad * 7, enablePan: true, zoomSpeed: 0.8 });
     this.ctl.addEventListener('change', () => { this.dirty = true; });
     this.ctl.addEventListener('start', () => { this.held = true; this.move = null; });
+    if (!opts.still) { canvas.addEventListener('pointerdown', this.pressed); canvas.addEventListener('pointermove', this.drag); canvas.addEventListener('pointerup', this.lifted); canvas.addEventListener('pointercancel', this.lifted); }
     this.u.uP.value = build.cells.length + 999;
     this.resize();
     const [p, t] = this.pose(null); this.cam.position.copy(p); this.ctl.target.copy(t); this.ctl.update();
@@ -149,6 +153,32 @@ export class Viewer {
     if (this.opts.still || this.opts.reducedMotion) { this.u.uLift.value = this.lift.to; this.lift.t = 1; }
     this.dirty = true; this.r.shadowMap.needsUpdate = true;
   }
+  /** Go inside on foot, starting at the front path. */
+  enter() {
+    this.held = true; this.move = null; this.roofOff = false; this.lift = { from: 0, to: 0, t: 1 }; this.u.uLift.value = 0; this.u.uCut.value = 999;
+    Object.assign(this.input, still()); this.walker = new Walker(this.build); this.inRoom = -2; this.ctl.enabled = false;
+    this.cam.fov = 72; this.cam.near = 0.05; this.cam.updateProjectionMatrix(); this.finish();
+  }
+  leave() {
+    if (!this.walker) return;
+    this.walker = null; this.ctl.enabled = true; this.cam.fov = 32; this.cam.near = 0.5; this.cam.updateProjectionMatrix();
+    this.held = false; this.snap(); this.dirty = true;
+  }
+  goTo(room: number) { this.walker?.go(room); this.dirty = true; }
+  private stroll(dt: number) {
+    const w = this.walker!; if (w.step(dt, this.input)) this.dirty = true;
+    if (w.room !== this.inRoom) { this.inRoom = w.room; this.onRoom?.(w.room); }
+    if (!this.dirty) return;
+    this.cam.position.set(w.x, w.y + w.eye, w.z); const c = Math.cos(w.pitch); this.cam.lookAt(w.x + Math.sin(w.yaw) * c, w.y + w.eye + Math.sin(w.pitch), w.z - Math.cos(w.yaw) * c);
+  }
+  private drag = (e: PointerEvent) => {
+    const w = this.walker; if (!w || !(e.buttons & 1) || !e.isPrimary && e.pointerType === 'mouse') return;
+    const was = this.points.get(e.pointerId); this.points.set(e.pointerId, [e.clientX, e.clientY]); if (!was) return;
+    const k = e.pointerType === 'touch' ? 0.007 : 0.005; w.look((was[0] - e.clientX) * k, (e.clientY - was[1]) * k); this.dirty = true;
+  };
+  private points = new Map<number, [number, number]>();
+  private lifted = (e: PointerEvent) => { this.points.delete(e.pointerId); };
+  private pressed = (e: PointerEvent) => { if (this.walker) { this.points.set(e.pointerId, [e.clientX, e.clientY]); this.canvas.setPointerCapture(e.pointerId); } };
   resetView() { this.held = false; this.glide(...this.pose(this.shownStep < 0 ? null : this.shownStep)); }
   /** Starting place for a full turn: the best view, a step further back so nothing leaves the frame on the way round. */
   stepBack() { const [p, t] = this.pose(null); this.held = false; this.move = null; this.cam.position.copy(p.sub(t).multiplyScalar(1.16).add(t)); this.ctl.target.copy(t); this.ctl.update(); this.dirty = true; }
@@ -164,6 +194,7 @@ export class Viewer {
     this.raf = requestAnimationFrame(this.tick);
     const dt = Math.min(this.onTime ? 0.5 : 0.05, (now - (this.last || now)) / 1000); this.last = now;
     this.onFrame?.(dt);
+    if (this.walker) { this.stroll(dt); if (this.dirty) { this.dirty = false; this.r.render(this.scene, this.cam); } return; }
     if (this.move) {
       const m = this.move; m.t = Math.min(1, m.t + dt / m.d); const k = ease(m.t);
       // Swing around the target rather than cutting through the building.

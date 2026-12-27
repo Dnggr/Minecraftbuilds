@@ -29,7 +29,7 @@ const named = (slug: string) => { const m = bySlug.get(slug); if (!m) throw new 
 /** Builds itself at the top of the front page. */
 export const HERO = named('medieval-dragonfall-keep');
 /** The wonders on the front page. The first is shown large. */
-export const SHOWCASE = ['fantasy-crescent-moon-palace', 'medieval-the-white-citadel', 'tropical-the-breach', 'japanese-the-last-shogun', 'desert-the-hanging-gardens', 'gothic-the-gargoyle', 'classical-atlas', 'modern-crimson-span', 'steampunk-the-grand-orrery'].map(named);
+export const SHOWCASE = ['fantasy-the-storybook', 'tropical-the-scarlet-macaw', 'japanese-heavens-gate', 'steampunk-the-iron-hour', 'nordic-the-rainbow-bridge', 'cyberpunk-zero-arcology', 'medieval-the-crownhold', 'desert-temple-of-four-kings', 'classical-the-great-lighthouse'].map(named);
 /** Picked by eye from the contact sheets, one per style. */
 export const FEATURED = (['medieval/manor/1', 'japanese/castle/1', 'steampunk/library/2', 'modern/house/0', 'fantasy/castle/0', 'cyberpunk/apartments/0', 'brutalist/library/2', 'nordic/temple/2', 'desert/library/2', 'gothic/temple/1', 'classical/temple/2', 'tropical/manor/0'])
   .map((k) => { const [s, t, v] = k.split('/'); return CATALOG.find((m) => m.style === s && m.type === t && m.v === +v)!; });

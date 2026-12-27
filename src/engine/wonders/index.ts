@@ -1,3 +1,5 @@
+import { fourKings, hourglass, macaw, pharos, rainbowBridge, storybook } from './marvels';
+import { bigEar, crownhold, heavensGate, ironHour, ironLace, zeroArcology } from './colossi';
 import type { Rng } from '../grid';
 import { Sculptor, type Look } from '../sculpt';
 import { dragonKeep, giantHelm, skull } from './beasts';
@@ -75,6 +77,18 @@ export const WONDERS: Wonder[] = [
   { style: 'brutalist', name: 'Titan Dam', words: 'dam hoover hydroelectric lake river waterfall concrete power gorge', look: { turn: 18, rise: 0.36 }, make: titanDam },
   { style: 'tropical', name: 'The Breach', words: 'whale humpback jumping sea ocean animal giant splash boat', look: { ground: 'water', turn: 22, rise: 0.14 }, make: breach },
   { style: 'gothic', name: 'The Gargoyle', words: 'gargoyle demon wings horns monster stone tower statue halloween', look: { turn: 24, rise: 0.08 }, make: gargoyle },
+  { style: 'medieval', name: 'The Crownhold', words: 'crown king queen royal gold jewels velvet cushion throne', look: { turn: 24, rise: 0.3 }, make: crownhold },
+  { style: 'steampunk', name: 'The Iron Hour', words: 'clock tower big ben london gears time bell steam', look: { turn: 28, rise: 0.12 }, make: ironHour },
+  { style: 'cyberpunk', name: 'Zero Arcology', words: 'pyramid megacity blade runner city hologram koi neon flying cars', look: { turn: 30, rise: 0.2 }, make: zeroArcology },
+  { style: 'modern', name: 'Iron Lace Tower', words: 'eiffel tower paris france lattice landmark iron', look: { turn: 30, rise: 0.12 }, make: ironLace },
+  { style: 'brutalist', name: 'The Big Ear', words: 'radio telescope dish satellite antenna space observatory concrete', look: { turn: 34, rise: 0.16 }, make: bigEar },
+  { style: 'japanese', name: "Heaven's Gate", words: 'torii shrine gate itsukushima miyajima sea pagoda waterfall sky village', look: { ground: 'water', turn: 20, rise: 0.12 }, make: heavensGate },
+  { style: 'gothic', name: 'Hourglass of Sorrow', words: 'hourglass sand time glass clock cursed village halloween', look: { turn: 22, rise: 0.12 }, make: hourglass },
+  { style: 'fantasy', name: 'The Storybook', words: 'book fairy tale pop up castle dragon story page princess', look: { turn: 20, rise: 0.3 }, make: storybook },
+  { style: 'nordic', name: 'The Rainbow Bridge', words: 'bifrost valhalla asgard odin thor rainbow hall mountain gods', look: { turn: 14, rise: 0.12 }, make: rainbowBridge },
+  { style: 'desert', name: 'Temple of Four Kings', words: 'abu simbel egypt pharaoh petra statues cliff temple ramses', look: { turn: 18, rise: 0.16 }, make: fourKings },
+  { style: 'classical', name: 'The Great Lighthouse', words: 'pharos alexandria lighthouse wonder harbour ships light sea greek', look: { ground: 'water', turn: 26, rise: 0.18 }, make: pharos },
+  { style: 'tropical', name: 'The Scarlet Macaw', words: 'parrot bird macaw wings feathers jungle animal ara', look: { turn: 16, rise: 0.08 }, make: macaw },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {

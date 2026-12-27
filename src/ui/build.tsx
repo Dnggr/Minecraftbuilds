@@ -1,3 +1,4 @@
+import { still, type Input } from '../viewer/walk';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CATALOG, LEVELS, SIZES, findBuild, loadBuild, type BuildMeta } from '../engine/catalog';
 import { block } from '../engine/blocks';
@@ -14,6 +15,9 @@ import { Plan } from './plan';
 import { Stage, useBuild, type StageState } from './stage';
 import { Card, Icon, SaveButton, focusTitle, num, pinterest, typeOf, useTitle } from './util';
 
+/** Keys for walking. The arrow keys turn, so one hand is enough. */
+const WALK: Record<string, Partial<Input>> = { KeyW: { ahead: 1 }, ArrowUp: { ahead: 1 }, KeyS: { ahead: -1 }, ArrowDown: { ahead: -1 }, KeyA: { side: -1 }, KeyD: { side: 1 }, ArrowLeft: { turn: -1 }, ArrowRight: { turn: 1 }, Space: { up: true }, ShiftLeft: { down: true }, ShiftRight: { down: true }, KeyC: { down: true } };
+const PAD: [string, string, string, Partial<Input>][] = [['Walk forward', 'Forward', 'f', { ahead: 1 }], ['Step left', 'Left', 'l', { side: -1 }], ['Walk back', 'Back', 'b', { ahead: -1 }], ['Step right', 'Right', 'r', { side: 1 }], ['Jump or climb', 'Up', 'u', { up: true }], ['Climb down', 'Down', 'd', { down: true }]];
 const PHASE: Record<Phase, string> = { foundation: 'Foundation', walls: 'Walls', roof: 'Roof', detail: 'Outside detail', floors: 'Floors and stairs', rooms: 'Rooms', furniture: 'Furniture', lighting: 'Lighting' };
 const FILES: [FileKind, string][] = [['litematic', 'Litematica'], ['schem', 'WorldEdit']];
 /** Video formats, best first. */
@@ -58,7 +62,7 @@ function Guide({ m }: { m: BuildMeta }) {
   useEffect(() => {
     if (!player) return;
     const key = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (viewer.current?.walker || e.ctrlKey || e.metaKey || e.altKey) return;
       const el = e.target as HTMLElement, bar = el.classList.contains('scrub'); if ((/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !(bar && e.key === ' ')) || (e.key === ' ' && /^(BUTTON|A|SUMMARY)$/.test(el.tagName))) return;
       if (e.key === ' ') player.toggle(); else if (e.key === 'ArrowRight') player.next(); else if (e.key === 'ArrowLeft') player.prev(); else return;
       e.preventDefault();
@@ -80,6 +84,25 @@ function Guide({ m }: { m: BuildMeta }) {
   // Looking inside belongs to the overview. Any step decides for itself whether the roof is on.
   useEffect(() => { if (step >= 0) setRoof(false); viewer.current?.setRoofOff(roof && step < 0); }, [roof, step]);
   const start = (i: number, mode: 'all' | 'step' = 'all') => { player?.goto(i, mode); };
+  const [walking, setWalking] = useState(false), [room, setRoom] = useState(-1), entry = useRef<HTMLButtonElement>(null);
+  const enter = () => { player!.overview(); setRoof(false); setRoom(-1); setWalking(true); if (getComputedStyle(panel.current!).overflowY === 'visible') scrollTo(0, work.current!.offsetTop); };
+  useEffect(() => {
+    const v = viewer.current; if (!walking || !v) return;
+    if (view !== 'ready') { setWalking(false); return; }
+    v.onRoom = setRoom; v.enter();
+    const held = new Set<string>(), fresh = still(), set = () => { Object.assign(v.input, fresh); for (const k of held) { const w = WALK[k]; v.input.ahead += w.ahead ?? 0; v.input.side += w.side ?? 0; v.input.turn += w.turn ?? 0; v.input.up ||= !!w.up; v.input.down ||= !!w.down; } };
+    const down = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setWalking(false); return; }
+      const el = e.target as HTMLElement; if (e.ctrlKey || e.metaKey || e.altKey || !WALK[e.code] || el.tagName === 'SELECT' || el.tagName === 'INPUT' || (e.code === 'Space' && /^(BUTTON|A|SUMMARY)$/.test(el.tagName))) return;
+      e.preventDefault(); held.add(e.code); set();
+    };
+    const up = (e: KeyboardEvent) => { if (held.delete(e.code)) set(); }, drop = () => { held.clear(); set(); };
+    addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', drop);
+    return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', drop); v.onRoom = undefined; v.leave(); requestAnimationFrame(() => entry.current?.focus({ preventScroll: true })); };
+  }, [walking, view]);
+  // Choosing a step, or playing, ends the walk.
+  useEffect(() => { if (step >= 0) setWalking(false); }, [step]);
+  const hold = (on: Partial<Input>) => { const v = viewer.current; if (v) Object.assign(v.input, on); }, letGo = (on: Partial<Input>) => { const v = viewer.current, s = still(); if (v) for (const k of Object.keys(on) as (keyof Input)[]) Object.assign(v.input, { [k]: s[k] }); };
   const got = store.got[m.slug] ?? [];
   const [saving, setSaving] = useState<FileKind | ''>(''), [told, setTold] = useState('');
   const save = async (kind: FileKind) => {
@@ -105,7 +128,7 @@ function Guide({ m }: { m: BuildMeta }) {
       <div class="left" style={{ background: s.sky }}>
         <Stage m={m} build={build} player={player} onState={setView} onViewer={(v) => { viewer.current = v; }} onBlock={(o) => { if (player?.playing && build) setY(build.cells[o].y); }} />
         {view === 'failed' && <p class="nogl">Your browser cannot show the 3D model. The written steps and the layer grids still have everything you need.</p>}
-        {view !== 'failed' && <div class="tools" role="group" aria-label="View">
+        {view !== 'failed' && !walking && <div class="tools" role="group" aria-label="View">
           <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => viewer.current?.zoom(0.75)}><Icon n="plus" /></button>
           <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => viewer.current?.zoom(1.33)}><Icon n="minus" /></button>
           <button type="button" aria-label="Turn left" title="Turn left" onClick={() => viewer.current?.turn(Math.PI / 4)}><Icon n="left" /></button>
@@ -113,7 +136,14 @@ function Guide({ m }: { m: BuildMeta }) {
           <button type="button" aria-label="Reset the view" title="Reset the view" onClick={() => viewer.current?.resetView()}><Icon n="reset" /></button>
           {!info && <button type="button" class="wide" aria-pressed={roof} onClick={() => setRoof(!roof)}><Icon n="roof" />{roof ? 'Roof on' : 'Look inside'}</button>}
         </div>}
-        <div class="deck">
+        {walking && build && <div class="stroll">
+          <p class="keyhint">Drag to look around. Walk with W A S D or the arrow keys. Space climbs, Shift climbs down.</p>
+          <div class="pad">{PAD.map(([label, word, k, on]) => <button key={k} type="button" class={k} aria-label={label} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hold(on); }} onPointerUp={() => letGo(on)} onPointerCancel={() => letGo(on)} onLostPointerCapture={() => letGo(on)} onContextMenu={(e) => e.preventDefault()} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold(on); } }} onKeyUp={() => letGo(on)} onBlur={() => letGo(on)}>{word}</button>)}</div>
+        </div>}
+        {walking && build ? <div class="deck walkbar">
+          <label>Place <select value={room} onChange={(e) => { viewer.current?.goTo(Number(e.currentTarget.value)); e.currentTarget.blur(); }}><option value={-1}>Outside</option>{build.tour.rooms.map((r, i) => <option key={i} value={i}>{r.name[0].toUpperCase() + r.name.slice(1)}{build.tour.rooms.filter((q) => q.name === r.name).length > 1 ? ` ${build.tour.rooms.slice(0, i + 1).filter((q) => q.name === r.name).length}` : ''}</option>)}</select></label>
+          <button type="button" class="btn" onClick={() => setWalking(false)}>Leave</button>
+        </div> : <div class="deck">
           <StepBar build={build} count={m.steps} step={step} disabled={!player} onPick={(i) => (i < 0 ? player!.overview() : start(i, 'step'))} />
           <div class="keys">
             <button type="button" aria-label="Previous step" disabled={!player || step < 0} onClick={() => player!.prev()}><Icon n="prev" /></button>
@@ -121,7 +151,7 @@ function Guide({ m }: { m: BuildMeta }) {
             <button type="button" aria-label="Next step" disabled={!player} onClick={() => (step < 0 ? start(0, 'step') : player!.next())}><Icon n="next" /></button>
             <div class="speed" role="group" aria-label="Speed">{SPEEDS.map((v) => <button key={v} type="button" aria-pressed={store.speed === v} aria-label={`${v} times speed`} onClick={() => { setSpeed(v); if (player) player.speed = v; }}>{v}×</button>)}</div>
           </div>
-        </div>
+        </div>}
       </div>
 
       <div class="panel" ref={panel}>
@@ -143,6 +173,9 @@ function Guide({ m }: { m: BuildMeta }) {
           <div class="row"><button type="button" class="btn" disabled={!player} onClick={() => start(going ? resume - 1 : 0, 'step')}>{going ? `Continue at step ${resume}` : player?.finished ? 'Build it again' : 'Start building'}</button><SaveButton m={m} wide />
             {going && <button type="button" class="link" onClick={() => { clearStep(m.slug); start(0, 'step'); }}>Start over</button>}</div>
           <dl class="facts"><div><dt>Level</dt><dd>{LEVELS[m.level]}</dd></div><div><dt>Blocks</dt><dd>{num(m.blocks)}</dd></div><div><dt>Plot</dt><dd>{m.w} by {m.d}</dd></div><div><dt>Height</dt><dd>{m.h}</dd></div></dl>
+          {view === 'ready' && build && <><h2>Walk through it</h2>
+          <p class="hint">Go in by the front door and see every room at your own height. Drag to look around. You can climb the ladders, or jump straight to a room.</p>
+          <div class="row"><button type="button" class="btn quiet" ref={entry} disabled={walking || lapsing} onClick={enter}>Walk inside</button></div></>}
           {view === 'ready' && <><h2>Watch it rise</h2>
           <p class="hint">The whole outside goes up in about 25 seconds while the camera circles it.</p>
           <div class="row"><button type="button" class="btn quiet" onClick={() => { if (lapsing) player!.overview(); else { setRoof(false); viewer.current?.stepBack(); player!.lapse(); } }}>{lapsing ? 'Stop' : 'Play the time-lapse'}</button>

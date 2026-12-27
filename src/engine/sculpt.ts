@@ -198,7 +198,7 @@ export class Sculptor {
     const [x, z] = q.at.map(Math.round), out = new Set<number>(), todo = [k2(x, z)];
     if (!free(x, z)) throw new Error(`${this.name}: the ${q.name} starts inside a block at ${x},${q.y},${z} (${this.g.get(x, q.y, z)?.b ?? this.g.get(x, q.y + 1, z)?.b ?? 'kept free or out of bounds'})`);
     out.add(todo[0]);
-    while (todo.length) { const c = todo.pop()!; for (const o of [1, -1, 256, -256]) { const n = c + o; if (out.has(n) || !free(ux(n), uz(n))) continue; out.add(n); todo.push(n); if (out.size > 2600) throw new Error(`${this.name}: the ${q.name} has a gap in its walls`); } }
+    while (todo.length) { const c = todo.pop()!; for (const o of [1, -1, 256, -256]) { const n = c + o; if (out.has(n) || !free(ux(n), uz(n))) continue; out.add(n); todo.push(n); if (out.size > 3400) throw new Error(`${this.name}: the ${q.name} has a gap in its walls`); } }
     return out;
   }
   /** Floors, ladders between the rooms, furniture and lamps. `links` are pairs of room numbers, lower room first. */

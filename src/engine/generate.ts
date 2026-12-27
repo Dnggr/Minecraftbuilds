@@ -1,7 +1,7 @@
 import { FALLS, block, hasBlock } from './blocks';
 import { DX, DZ, Grid, Rng, key, opp, type Cell, least, most } from './grid';
 import { exterior } from './exterior';
-import { interior, type Room } from './interior';
+import { ROOM_NAME, passable, interior, type Room } from './interior';
 import { makePlan } from './plans';
 import { buildWonder } from './wonders';
 import { PHASES, Shell, ux, uz, type Phase, type StepInfo } from './shell';
@@ -9,7 +9,9 @@ import { styleById, type TypeId } from './styles';
 
 export interface BuildId { style: string; type: TypeId; v: number; seed: number }
 export interface Step extends StepInfo { from: number; to: number; needs: [string, number][] }
-export interface Build { /** Ready-made 3D faces, when a worker prepared the build. */ faces?: import('../viewer/faces').Faces; id: BuildId; cells: Cell[]; steps: Step[]; materials: [string, number][]; size: { w: number; h: number; d: number }; ground: string; min: [number, number, number]; max: [number, number, number]; core: [number, number, number, number]; /** Backdrop, where it is not the style's own. */ sky?: string; dusk?: boolean; turn?: number; rise?: number }
+export interface Stop { name: string; y: number; top: number; /** Floor squares, as z * 256 + x with 128 added to both. */ cells: number[]; at: [number, number, number] }
+export interface Tour { start: [number, number, number]; rooms: Stop[] }
+export interface Build { /** Ready-made 3D faces, when a worker prepared the build. */ faces?: import('../viewer/faces').Faces; id: BuildId; cells: Cell[]; steps: Step[]; materials: [string, number][]; size: { w: number; h: number; d: number }; ground: string; min: [number, number, number]; max: [number, number, number]; core: [number, number, number, number]; /** Backdrop, where it is not the style's own. */ sky?: string; dusk?: boolean; turn?: number; rise?: number; /** For walking through it: where the path begins, and every room with a clear spot to stand. */ tour: Tour }
 
 /** How many items a cell costs. Two-part blocks are paid for once, and water or lava that falls (half 1) comes out of the bucket above it. */
 export const cost = (c: Cell) => (['door', 'bed', 'water'].includes(block(c.b).shape) && c.h === 1 ? 0 : 1);
@@ -43,6 +45,16 @@ function house(id: BuildId) {
   const rooms = interior(s);
   s.footings();
   return { s, rooms };
+}
+function tourOf(s: Shell, rooms: Room[]): Tour {
+  const open = (x: number, y: number, z: number) => passable(s.g.get(x, y, z)?.b), free = (x: number, y: number, z: number) => open(x, y, z) && open(x, y + 1, z) && !open(x, y - 1, z);
+  return { start: [s.door.x, 0, s.door.z + s.raise + 4], rooms: rooms.map((r) => {
+    const cells = [...r.cells], n = cells.length || 1, mx = cells.reduce((a, c) => a + (c & 255) - 128, 0) / n, mz = cells.reduce((a, c) => a + (c >> 8) - 128, 0) / n;
+    // The clearest square near the middle: every blocked neighbour counts as a few steps away.
+    let at: [number, number, number] = [Math.round(mx), r.y, Math.round(mz)], best = 1e9;
+    for (const c of cells) { const x = (c & 255) - 128, z = (c >> 8) - 128; if (!free(x, r.y, z)) continue; let d = Math.hypot(x - mx, z - mz); for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) if (!free(x + i, r.y, z + k)) d += 4; if (d < best) { best = d; at = [x, r.y, z]; } }
+    return { name: r.name ?? ROOM_NAME[r.kind], y: r.y, top: r.ceil ?? r.y + 5, cells, at };
+  }) };
 }
 export function generateRaw(id: BuildId): Build & Raw {
   const wonder = id.type === 'wonder' ? buildWonder(id.style, id.v, new Rng(id.seed)) : null, { s, rooms } = wonder ?? house(id), ground = s.ground;
@@ -88,7 +100,7 @@ export function generateRaw(id: BuildId): Build & Raw {
   }
   const xs = cells.map((c) => c.x), ys = cells.map((c) => c.y), zs = cells.map((c) => c.z);
   const min: [number, number, number] = [least(xs), 0, least(zs)], max: [number, number, number] = [most(xs), most(ys), most(zs)];
-  return { id, cells, steps, materials: count(cells), size: { w: max[0] - min[0] + 1, h: max[1] + 1, d: max[2] - min[2] + 1 }, ground, min, max, core: wonder ? [min[0], min[2], max[0], max[2]] : coreOf(s), sky: wonder?.look.sky, dusk: wonder?.look.dusk, turn: wonder?.look.turn, rise: wonder?.look.rise, shell: s, rooms, dropped: carry, late, moved };
+  return { id, cells, steps, materials: count(cells), size: { w: max[0] - min[0] + 1, h: max[1] + 1, d: max[2] - min[2] + 1 }, ground, min, max, core: wonder ? [min[0], min[2], max[0], max[2]] : coreOf(s), sky: wonder?.look.sky, dusk: wonder?.look.dusk, turn: wonder?.look.turn, rise: wonder?.look.rise, tour: tourOf(s, rooms), shell: s, rooms, dropped: carry, late, moved };
 }
 function coreOf(s: Shell): [number, number, number, number] {
   const f = [...s.footprint(1)], x = f.map(ux), z = f.map(uz);
