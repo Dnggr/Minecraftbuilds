@@ -1,13 +1,13 @@
+import { effort, perStack, type Trip } from '../engine/survival';
 import { still, type Input } from '../viewer/walk';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CATALOG, LEVELS, SIZES, findBuild, loadBuild, type BuildMeta } from '../engine/catalog';
-import { block } from '../engine/blocks';
-import { itemBlock, itemName, type Build } from '../engine/generate';
+import { itemName, type Build } from '../engine/generate';
 import type { FileKind } from '../engine/schematic';
 import type { Phase } from '../engine/shell';
 import { styleById, inText } from '../engine/styles';
 import { Player, readStep } from '../player';
-import { clearStep, get, setSpeed, setStep, toggleGot, useStore } from '../store';
+import { clearStep, get, setCheap, setSpeed, setStep, toggleGot, useStore } from '../store';
 import type { Viewer } from '../viewer/viewer';
 import { BlockIcon } from './icons';
 import { NotFound } from './misc';
@@ -25,7 +25,7 @@ const KINDS = ['video/mp4;codecs=avc1.640033', 'video/mp4', 'video/webm;codecs=v
 const download = (data: Blob, name: string) => { const url = URL.createObjectURL(data), a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
 const SPEEDS = [0.5, 1, 2, 4];
 const stacks = (id: string, n: number) => {
-  const sh = block(itemBlock(id)).shape, per = sh === 'bed' ? 1 : sh === 'sign' || sh === 'banner' ? 16 : 64;
+  const per = perStack(id);
   if (per === 1 || n <= per) return '';
   const full = Math.floor(n / per), rest = n % per;
   return `${full} ${full === 1 ? 'stack' : 'stacks'}${rest ? ` and ${rest}` : ''}`;
@@ -38,7 +38,7 @@ export function BuildPage({ slug }: { slug: string }) {
 function Guide({ m }: { m: BuildMeta }) {
   const s = styleById(m.style), t = typeOf(m), store = useStore();
   useTitle(`${m.name}, a ${inText(s)} ${t.label.toLowerCase()} in ${m.steps} steps | Blockwright`);
-  const build = useBuild(m, loadBuild), [, bump] = useState(0), [view, setView] = useState<StageState>('loading'), [roof, setRoof] = useState(false), [y, setY] = useState<number | null>(null);
+  const build = useBuild(m, loadBuild, store.cheap), [, bump] = useState(0), [view, setView] = useState<StageState>('loading'), [roof, setRoof] = useState(false), [y, setY] = useState<number | null>(null);
   const viewer = useRef<Viewer | null>(null), panel = useRef<HTMLDivElement>(null), work = useRef<HTMLDivElement>(null);
   const player = useMemo(() => {
     if (!build) return null;
@@ -186,6 +186,7 @@ function Guide({ m }: { m: BuildMeta }) {
           <h2>Everything you need</h2>
           <p class="hint">Tick blocks off as you collect them.{got.length > 0 && build && ` ${build.materials.filter(([id]) => got.includes(id)).length} of ${build.materials.length} collected.`}</p>
           <ul class="mats">{(build?.materials ?? []).map(([id, n]) => <li key={id}><label><input type="checkbox" checked={got.includes(id)} onChange={() => toggleGot(m.slug, id)} /><BlockIcon id={id} /><span>{itemName(id)}</span><b>{num(n)}</b><small>{stacks(id, n)}</small></label></li>)}</ul>
+          {build && <Survival build={build} cheap={store.cheap} />}
           <h2>Take it into the game</h2>
           <p class="hint">Made for Java Edition 1.21.4, with two free mods. Litematica shows the build as a see-through guide for you to fill in. WorldEdit places the whole build at once.</p>
           <div class="files">{FILES.map(([kind, mod]) => <button key={kind} type="button" class="btn quiet" disabled={!build || saving !== ''} onClick={() => save(kind)}>{saving === kind ? 'Making the file' : `Get the ${mod} file`}</button>)}</div>
@@ -200,6 +201,20 @@ function Guide({ m }: { m: BuildMeta }) {
     </div>
     <Related m={m} />
   </main>;
+}
+const TRIP: Record<Trip, string> = { overworld: 'All of them come from the Overworld.', nether: 'Some come from the Nether.', end: 'Some come from the End, so you need to beat the dragon first.' };
+/** What it takes to build this without creative mode. */
+function Survival({ build, cheap }: { build: Build; cheap: boolean }) {
+  const e = useMemo(() => effort(build), [build]), boxes = Math.ceil(e.stacks / 27), h = Math.round(e.hours);
+  return <section class="survival" aria-label="Build it in survival">
+    <h2>Build it in survival</h2>
+    <p>Yes, you can. Every block here can be found or crafted in survival. {TRIP[e.trip]}</p>
+    <dl class="facts"><div><dt>Placing time</dt><dd>{h < 1 ? 'Under 1 hour' : `About ${h} ${h === 1 ? 'hour' : 'hours'}`}</dd></div><div><dt>Storage</dt><dd>{boxes} {boxes === 1 ? 'chest' : 'chests'}</dd></div></dl>
+    <p class="hint">Placing time means one block a second, without the time to gather. Storage counts single chests. Use scaffolding to reach high layers.</p>
+    {(e.costly > 0 || cheap) && <><div class="row"><button type="button" class="btn quiet" aria-pressed={cheap} onClick={() => setCheap(!cheap)}>{cheap ? 'Use the original blocks' : 'Swap the costly blocks'}</button></div>
+      <p class="hint" role="status">{cheap ? 'You see the cheap version of every build now. The 3D view, steps, lists and files all use it. The small pictures still show the original.' : `This build has ${num(e.costly)} costly ${e.costly === 1 ? 'block' : 'blocks'}, such as gold, iron, quartz or prismarine.${e.gold > 99 ? ` The gold alone takes ${num(e.gold * 9)} ingots.` : ''} The cheap version uses concrete, wood and stone in similar colours.`}</p></>}
+    {e.hard.length > 0 && <details class="howto"><summary>How to get the harder blocks</summary><ul class="how-get">{e.hard.map((q) => <li key={q.name}><b>{q.name}, {num(q.n)}</b> {q.how}</li>)}</ul></details>}
+  </section>;
 }
 /** One slider for all the steps, over a strip coloured by phase. A build can have 85 steps, too many for a button each. */
 function StepBar({ build, count, step, disabled, onPick }: { build: Build | null; count: number; step: number; disabled: boolean; onPick: (i: number) => void }) {

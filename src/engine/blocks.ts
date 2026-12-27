@@ -30,7 +30,7 @@ export const GRAIN = /(?<!mushroom)_(log|stem)$|bamboo_block$|hay_block|pillar|b
 export const FALLS = new Set(['sand', 'red_sand', 'gravel', 'anvil']);
 
 export const TEXTURES: Record<string, Tex> = {};
-const BLOCKS: Record<string, BlockDef> = {};
+export const BLOCKS: Record<string, BlockDef> = {};
 
 const NEEDS: Partial<Record<Shape, BlockDef['needs']>> = {
   door: 'below', torch: 'below', carpet: 'below', pot: 'below', plant: 'dirt', ladder: 'behind',

@@ -157,3 +157,5 @@ main > section:not(.hero) { padding-top: 84px; }
 @media (hover: hover) and (pointer: fine) { .pad { display: none; } }
 @media (hover: none), (pointer: coarse) { .keyhint { display: none; } }
 @media (max-width: 900px) { .walkbar { padding: 12px; } }
+
+.survival [aria-pressed=true] { background: var(--sun); } .how-get { list-style: none; padding: 0; margin: 0; } .how-get li { padding: 10px 0; border-bottom: 1px solid var(--line); } .how-get b { display: block; }

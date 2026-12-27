@@ -1,3 +1,5 @@
+import { babel, dragonGate, pandora, stoneFlower, tikiKing, whiteSail } from './paragons';
+import { arcade, auroraPalace, chess, leviathan, organ, teaParty } from './prodigies';
 import { fourKings, hourglass, macaw, pharos, rainbowBridge, storybook } from './marvels';
 import { bigEar, crownhold, heavensGate, ironHour, ironLace, zeroArcology } from './colossi';
 import type { Rng } from '../grid';
@@ -89,6 +91,18 @@ export const WONDERS: Wonder[] = [
   { style: 'desert', name: 'Temple of Four Kings', words: 'abu simbel egypt pharaoh petra statues cliff temple ramses', look: { turn: 18, rise: 0.16 }, make: fourKings },
   { style: 'classical', name: 'The Great Lighthouse', words: 'pharos alexandria lighthouse wonder harbour ships light sea greek', look: { ground: 'water', turn: 26, rise: 0.18 }, make: pharos },
   { style: 'tropical', name: 'The Scarlet Macaw', words: 'parrot bird macaw wings feathers jungle animal ara', look: { turn: 16, rise: 0.08 }, make: macaw },
+  { style: 'medieval', name: 'The King\'s Gambit', words: 'chess board king queen knight rook bishop pawn game', look: { turn: 28, rise: 0.42 }, make: chess },
+  { style: 'gothic', name: 'The Midnight Organ', words: 'pipe organ music piano keys phantom opera notes', look: { turn: 20, rise: 0.2 }, make: organ },
+  { style: 'fantasy', name: 'The Mad Tea Party', words: 'teapot tea cup alice wonderland hatter cake', look: { turn: 18, rise: 0.26 }, make: teaParty },
+  { style: 'nordic', name: 'The Aurora Palace', words: 'ice palace crystal frozen queen northern lights aurora snow', look: { turn: 18, rise: 0.14, dusk: true, sky: '#1b2450' }, make: auroraPalace },
+  { style: 'steampunk', name: 'The Brass Leviathan', words: 'submarine nautilus squid nemo boat sea copper', look: { ground: 'water', turn: 32, rise: 0.26 }, make: leviathan },
+  { style: 'cyberpunk', name: 'Insert Coin', words: 'arcade machine game retro invaders pixel joystick', look: { turn: 26, rise: 0.16 }, make: arcade },
+  { style: 'modern', name: 'The White Sail', words: 'burj al arab dubai hotel sail island skyscraper beach', look: { ground: 'water', turn: 38, rise: 0.16 }, make: whiteSail },
+  { style: 'brutalist', name: 'The Stone Flower', words: 'flower monument petals concrete memorial jasenovac spomenik', look: { turn: 20, rise: 0.2 }, make: stoneFlower },
+  { style: 'japanese', name: 'The Dragon Gate', words: 'koi carp fish waterfall pond shrine jump', look: { ground: 'water', turn: 16, rise: 0.14 }, make: dragonGate },
+  { style: 'desert', name: 'The Tower of Babel', words: 'babel babylon spiral tower ruin bible unfinished', look: { turn: 30, rise: 0.22 }, make: babel },
+  { style: 'classical', name: 'Pandora\'s Jar', words: 'pandora box amphora vase greek pottery ghosts smoke', look: { turn: 18, rise: 0.12 }, make: pandora },
+  { style: 'tropical', name: 'The Tiki King', words: 'tiki idol mask totem moai hawaii fire face', look: { turn: 22, rise: 0.12 }, make: tikiKing },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {

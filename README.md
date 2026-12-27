@@ -1,6 +1,6 @@
 # Blockwright
 
-A library of 648 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. None of them is a small box: every build joins several wings or towers and stands in its own grounds, with 7 to 29 furnished rooms. On top of those, 72 one-off wonders, six per style, are sculpted by hand: a pop-up storybook with a castle, a city in seven rings, a palace on a crescent moon, a leaping whale, a dam with a lake behind it, a dragon on a ruined keep, a giant mech and more, all hollow and furnished. The largest has about 107,000 blocks. You can walk through any build at eye height, from the front path up every ladder. A time-lapse builds the whole outside in 25 seconds and can be saved as a video. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer. Any build can also be saved as a Litematica (`.litematic`) or WorldEdit (`.schem`) file.
+A library of 660 Minecraft buildings in 12 styles that teaches each one step by step: foundation, walls, roof and outside detail, then the roof lifts off for floors, rooms, furniture and lighting. None of them is a small box: every build joins several wings or towers and stands in its own grounds, with 7 to 29 furnished rooms. On top of those, 84 one-off wonders, seven per style, are sculpted by hand: two giant carp that leap up a waterfall, a teapot with six rooms, an arcade machine, a chess game between towers, a pop-up storybook with a castle, a city in seven rings, a palace on a crescent moon, a leaping whale, a dam with a lake behind it, a dragon on a ruined keep, a giant mech and more, all hollow and furnished. The largest has about 107,000 blocks. You can walk through any build at eye height, from the front path up every ladder. A time-lapse builds the whole outside in 25 seconds and can be saved as a video. Blocks drop into place in a 3D view you can turn, and every step lists its blocks and shows a top-down grid for each layer. Every build can be made in survival mode: its page says which dimensions its blocks come from, how many chests they fill and how to get the harder blocks, and one button swaps gold, quartz and other costly blocks for cheap ones. Any build can also be saved as a Litematica (`.litematic`) or WorldEdit (`.schem`) file.
 
 ## Run it
 
@@ -40,6 +40,7 @@ To add a style, add an entry to `STYLES` in `src/engine/styles.ts`, pick a featu
 - In a sample of builds, the walker on the page really gets from the path to every room.
 - No floor block indoors is dark, and every room has furniture.
 - Every block state exists in the game (Java 1.21.4), nothing that falls hangs in the air, and every chest can open.
+- Every block can be had in survival mode, and the cheap version of a build keeps the same shape and light.
 - The written instruction for a step names only blocks that step really uses.
 - No two builds of the same style are near copies.
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 
 /** Favourites, progress and ticked-off materials. Kept in this browser only. */
-export interface Saved { saved: string[]; step: Record<string, number>; got: Record<string, string[]>; speed: number }
-const KEY = 'blockwright', empty = (): Saved => ({ saved: [], step: {}, got: {}, speed: 1 });
+export interface Saved { saved: string[]; step: Record<string, number>; got: Record<string, string[]>; speed: number; /** Show builds with cheap blocks instead of gold, quartz and the like. */ cheap: boolean }
+const KEY = 'blockwright', empty = (): Saved => ({ saved: [], step: {}, got: {}, speed: 1, cheap: false });
 
 /** Reads whatever was stored, and keeps only the parts that make sense. */
 export function parse(raw: string | null): Saved {
@@ -14,6 +14,7 @@ export function parse(raw: string | null): Saved {
   if (o.step && typeof o.step === 'object') for (const [k, v] of Object.entries(o.step)) if (Number.isInteger(v) && (v as number) >= 0) out.step[k] = v as number;
   if (o.got && typeof o.got === 'object') for (const [k, v] of Object.entries(o.got)) { const l = strings(v); if (l.length) out.got[k] = l; }
   if ([0.5, 1, 2, 4].includes(o.speed as number)) out.speed = o.speed as number;
+  out.cheap = o.cheap === true;
   return out;
 }
 const read = () => { try { return parse(localStorage.getItem(KEY)); } catch { return empty(); } };
@@ -30,6 +31,7 @@ function set(next: Partial<Saved>) {
 export const toggleSaved = (slug: string) => set({ saved: state.saved.includes(slug) ? state.saved.filter((s) => s !== slug) : [slug, ...state.saved] });
 export const setStep = (slug: string, step: number) => { if (state.step[slug] !== step) set({ step: { ...state.step, [slug]: step } }); };
 export const clearStep = (slug: string) => { const step = { ...state.step }; delete step[slug]; set({ step }); };
+export const setCheap = (cheap: boolean) => set({ cheap });
 export const setSpeed = (speed: number) => set({ speed });
 export function toggleGot(slug: string, id: string) {
   const l = state.got[slug] ?? [], got = { ...state.got, [slug]: l.includes(id) ? l.filter((x) => x !== id) : [...l, id] };

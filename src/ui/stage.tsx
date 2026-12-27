@@ -47,8 +47,8 @@ export function Stage({ m, build, player, spin, whole, onViewer, onState, onBloc
   </div>;
 }
 /** The page appears first. The build follows from a worker. */
-export function useBuild(m: BuildMeta | undefined, load: (m: BuildMeta) => Promise<Build>): Build | null {
-  const [b, set] = useState<{ slug: string; build: Build } | null>(null);
-  useEffect(() => { if (!m) return; let off = false; const t = setTimeout(() => load(m).then((build) => { if (!off) set({ slug: m.slug, build }); }), 30); return () => { off = true; clearTimeout(t); }; }, [m?.slug]);
-  return b && b.slug === m?.slug ? b.build : null;
+export function useBuild(m: BuildMeta | undefined, load: (m: BuildMeta, cheap?: boolean) => Promise<Build>, cheap = false): Build | null {
+  const [b, set] = useState<{ slug: string; cheap: boolean; build: Build } | null>(null);
+  useEffect(() => { if (!m) return; let off = false; const t = setTimeout(() => load(m, cheap).then((build) => { if (!off) set({ slug: m.slug, cheap, build }); }), 30); return () => { off = true; clearTimeout(t); }; }, [m?.slug, cheap]);
+  return b && b.slug === m?.slug && b.cheap === cheap ? b.build : null;
 }
