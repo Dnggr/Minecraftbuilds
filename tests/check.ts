@@ -12,7 +12,7 @@ export function checkStyles(styles: string[]) {
     it('has builds', () => expect(metas.length).toBe(48 + wondersOf(style).length));
     it.each(metas.map((m) => [m.slug, m] as const))('%s', (_n, m) => {
       const b = generateRaw({ style: m.style, type: m.type, v: m.v, seed: m.seed }), s = b.shell;
-      const problems = problemsOf(b);
+      const problems = problemsOf(b, m.type === 'wonder');
       shapes.set(m.slug, new Set(b.cells.filter((c) => c.y >= 0).map((c) => `${c.x - s.door.x},${c.y},${c.z - s.door.z},${c.b}`)));
       // The catalog matches what the page will generate.
       expect([b.size.w, b.size.h, b.size.d, b.steps.length]).toEqual([m.w, m.h, m.d, m.steps]);

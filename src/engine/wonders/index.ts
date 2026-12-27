@@ -1,3 +1,5 @@
+import { blackGables, brassRotunda, cactusHouse, foldedHands, shellHouse, silentSilos } from './follies';
+import { dustNeon, frostForge, lanternTree, ravenConservatory, upturnedShip, walkingTeahouse } from './oddities';
 import { crowManor, copperMill, neonTavern, roseManor, skyportInn, stavePagoda } from './perches';
 import { blossomCliff, glassKeep, islandVilla, lagoonWorkshop, silentConcrete, sunHacienda } from './harbours';
 import { blackPines, clockmaker, neonTea, neonVespers, starAlchemist, stillWater } from './fusions';
@@ -187,6 +189,18 @@ export const WONDERS: Wonder[] = [
   { style: 'desert', mix: 'classical', name: 'The Sun Hacienda', words: 'house mixed spanish mediterranean courtyard arches sunflowers bell', look: { turn: 28, rise: 0.34 }, make: sunHacienda },
   { style: 'classical', mix: 'fantasy', name: 'The Island Villa', words: 'house mixed mediterranean island sea rock stairs italian', look: { turn: 28, rise: 0.14 }, make: islandVilla },
   { style: 'tropical', mix: 'steampunk', name: 'The Lagoon Workshop', words: 'house mixed submarine boat house paddle wheel copper jungle', look: { turn: 26, rise: 0.2 }, make: lagoonWorkshop },
+  { style: 'medieval', mix: 'nordic', name: 'The Upturned Ship', words: 'house mixed ship roof boat harbour longhouse dragon', look: { turn: 28, rise: 0.2 }, make: upturnedShip },
+  { style: 'gothic', mix: 'classical', name: 'The Raven Conservatory', words: 'house mixed victorian greenhouse glasshouse mansion roses ravens', look: { turn: 24, rise: 0.22 }, make: ravenConservatory },
+  { style: 'fantasy', mix: 'japanese', name: 'The Lantern Tree House', words: 'house mixed treehouse giant tree red maple lamps shrine', look: { turn: 22, rise: 0.14 }, make: lanternTree },
+  { style: 'nordic', mix: 'steampunk', name: 'The Frost Forge', words: 'house mixed furnace longhouse snow gears hammer blacksmith', look: { turn: -24, rise: 0.18 }, make: frostForge },
+  { style: 'steampunk', mix: 'japanese', name: 'The Walking Tea House', words: 'house mixed walker legs moving castle pagoda copper tea', look: { turn: 26, rise: 0.12 }, make: walkingTeahouse },
+  { style: 'cyberpunk', mix: 'desert', name: 'The Dust Neon House', words: 'house mixed containers boxes neon signs market dish desert', look: { turn: 26, rise: 0.16, ground: 'sand' }, make: dustNeon },
+  { style: 'modern', mix: 'gothic', name: 'The Black Gables', words: 'house mixed black glass a-frame pointed pool minimalist', look: { turn: 20, rise: 0.16 }, make: blackGables },
+  { style: 'brutalist', mix: 'gothic', name: 'The Silo House', words: 'house mixed concrete silos overgrown arches factory loft', look: { turn: 26, rise: 0.2 }, make: silentSilos },
+  { style: 'japanese', mix: 'nordic', name: 'The Folded Hands Farm', words: 'house mixed farmhouse steep thatched roof snow hot spring winter', look: { turn: 26, rise: 0.16, ground: 'snow_block' }, make: foldedHands },
+  { style: 'desert', mix: 'fantasy', name: 'The Cactus House', words: 'house mixed giant cactus flower pot flags oasis round', look: { turn: 22, rise: 0.14 }, make: cactusHouse },
+  { style: 'classical', mix: 'steampunk', name: 'The Brass Rotunda', words: 'house mixed rotunda orrery planets dome gears columns clock', look: { turn: 16, rise: 0.2 }, make: brassRotunda },
+  { style: 'tropical', mix: 'fantasy', name: 'The Shell House', words: 'house mixed seashell conch pearl coral beach mermaid lagoon', look: { turn: 18, rise: 0.18 }, make: shellHouse },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {

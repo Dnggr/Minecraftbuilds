@@ -48,7 +48,10 @@ export class Walker {
     let far = -1; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; let d = 0; while (d < 40 && !this.near(this.x + Math.sin(a) * d, this.z - Math.cos(a) * d, this.y + 1.2, this.y + 1.7).length) d += 0.5; if (d > far) { far = d; this.yaw = a; } }
   }
   /** The room you stand in, or -1. */
-  get room() { const c = (Math.floor(this.z) + 128) * 256 + Math.floor(this.x) + 128; return this.build.tour.rooms.findIndex((r) => this.y > r.y - 0.6 && this.y < r.top && r.cells.includes(c)); }
+  get room() { const c = (Math.floor(this.z) + 128) * 256 + Math.floor(this.x) + 128; let best = -1;
+    // A gallery can hang inside a tall hall. Then you are in the higher of the two.
+    this.build.tour.rooms.forEach((r, i, all) => { if (this.y > r.y - 0.6 && this.y < r.top && r.cells.includes(c) && (best < 0 || r.y > all[best].y)) best = i; });
+    return best; }
   look(right: number, up: number) { this.yaw += right; this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch + up)); }
 
   /** Returns whether anything changed. */

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { CATALOG, LEVELS, type BuildMeta } from '../engine/catalog';
 import { TYPES } from '../engine/plans';
 import { styleById, styleName } from '../engine/styles';
@@ -41,7 +41,8 @@ if (typeof window !== 'undefined') {
 }
 export function useUrl() {
   const read = () => location.pathname + location.search, [url, set] = useState(read);
-  useEffect(() => { const f = () => set(read()); listeners.add(f); return () => { listeners.delete(f); }; }, []);
+  // Before the page is shown: on a slow phone the first tap or search would otherwise go unheard.
+  useLayoutEffect(() => { const f = () => set(read()); listeners.add(f); return () => { listeners.delete(f); }; }, []);
   return url;
 }
 interface AProps { href: string; class?: string; style?: Record<string, string>; onClick?: () => void; 'aria-current'?: 'page'; children?: ComponentChildren }

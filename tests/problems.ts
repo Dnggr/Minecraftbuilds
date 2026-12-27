@@ -30,7 +30,7 @@ export function badState(id: string, props: Record<string, string>): string {
 }
 
 /** Everything that would stop a person from building this in the game, in plain words. */
-export function problemsOf(b: ReturnType<typeof generateRaw>): string[] {
+export function problemsOf(b: ReturnType<typeof generateRaw>, wonder = false): string[] {
   const s = b.shell, problems: string[] = [];
   const bad = (what: string, c: Cell) => { if (problems.length < 6) problems.push(`${what}: ${c.b} at ${c.x},${c.y},${c.z} in "${b.steps[c.step].title}"`); };
   if (b.dropped.length) problems.push(`${b.dropped.length} blocks have nothing to attach to`);
@@ -41,6 +41,17 @@ export function problemsOf(b: ReturnType<typeof generateRaw>): string[] {
   // Every block can be placed at the moment the guide asks for it.
   const g = new Grid();
   for (const c of b.cells) { if (!placeable(g, c, b.ground)) bad('cannot be placed yet', c); g.cells.set((c.y + 8) * 65536 + (c.z + 128) * 256 + c.x + 128, c); }
+  // A covered doorway or tunnel on the ground of a wonder has a floor, not bare grass.
+  if (wonder) {
+    // Two rooms never share a square, or both would be furnished in the same place.
+    b.rooms.forEach((r, i) => b.rooms.slice(0, i).forEach((q) => { if (q.y === r.y && [...r.cells].some((c) => q.cells.has(c))) problems.push(`the ${r.name} and the ${q.name} share a floor`); }));
+    let bare = 0;
+    for (let x = -100; x <= 100; x++) for (let z = -100; z <= 100; z++) {
+      const k = (z + 128) * 256 + x + 128; if (!s.air.has(k) || !s.air.has(65536 + k) || g.has(x, -1, z) || g.has(x, 0, z)) continue;
+      for (let y = 4; y < 14; y++) if (g.has(x, y, z)) { bare++; break; }
+    }
+    if (bare > 9) problems.push(`${bare} spots in covered doorways have no floor`);
+  }
   for (const c of b.cells) {
     const d = block(c.b), up = g.get(c.x, c.y + 1, c.z), under = g.get(c.x, c.y - 1, c.z);
     if (FALLS.has(c.b) && c.y > 0 && !under) bad('falls down', c);

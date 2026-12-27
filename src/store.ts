@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 
 /** Favourites, progress and ticked-off materials. Kept in this browser only. */
 export interface Saved { saved: string[]; step: Record<string, number>; got: Record<string, string[]>; speed: number; /** Show builds with cheap blocks instead of gold, quartz and the like. */ cheap: boolean }
@@ -40,7 +40,7 @@ export function toggleGot(slug: string, id: string) {
 }
 export function useStore(): Saved {
   const [, bump] = useState(0);
-  useEffect(() => { const f = () => bump((n) => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
+  useLayoutEffect(() => { const f = () => bump((n) => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
   return state;
 }
 if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) { state = read(); subs.forEach((f) => f()); } });

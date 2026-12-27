@@ -1,3 +1,4 @@
+import { part } from './part';
 import { block } from './blocks';
 import { DX, DZ, Grid, hash3, key, type Rng, least, most } from './grid';
 import { furnish, light, type Room } from './interior';
@@ -205,6 +206,11 @@ export class Sculptor {
   fitOut(specs: RoomSpec[], links: [number, number][] = []) {
     const { s, g } = this, p = s.p, listed = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} and the ${n[n.length - 1]}` : n[0]);
     const cells = specs.map((q) => this.flood(q)), ys = [...new Set(specs.map((q) => q.y))].sort((a, b) => a - b);
+    for (const y of ys) {
+      const here = specs.map((_q, i) => i).filter((i) => specs[i].y === y), own = here.map((i) => cells[i]), gaps = part(own, here.map((i) => k2(Math.round(specs[i].at[0]), Math.round(specs[i].at[1]))));
+      here.forEach((i, n) => { cells[i] = own[n]; });
+      for (const c of gaps) for (const k of [0, 1]) s.air.add((y + k) * 65536 + c);
+    }
     // The largest halls get a round pattern in the middle of the floor.
     const mids = cells.map((c) => middle([...c])), star = `${p.accent}_concrete`;
     const rose = (i: number, x: number, z: number) => { const a = x - mids[i][0], b = z - mids[i][1], d = Math.hypot(a, b); return cells[i].size < 600 || d > 5.6 || !cells[i].has(k2(x, z)) ? null : d < 1.2 ? 'gold_block' : d > 4.6 || Math.abs(Math.sin(Math.atan2(b, a) * 4)) < 0.42 - d * 0.03 ? star : null; };
@@ -213,8 +219,9 @@ export class Sculptor {
       const edge = (i: number) => { const all = new Set(cells[i]); for (const c of cells[i]) for (const o of [1, -1, 256, -256]) if (!g.has(ux(c + o), y, uz(c + o)) && !this.keep.has(key(ux(c + o), y, uz(c + o))) && (!specs[i].where || specs[i].where!(ux(c + o), uz(c + o)))) all.add(c + o);
         // Under a dome the wall one layer down stands further out, so the floor has to reach under it.
         for (let n = 0; n < 3; n++) for (const c of [...all]) if (!g.has(ux(c), y - 1, uz(c))) for (const o of [1, -1, 256, -256]) if (g.has(ux(c + o), y, uz(c + o)) && !g.has(ux(c + o), y - 1, uz(c + o))) all.add(c + o);
-        // An upstairs doorway needs a floor too, or you fall through the gap in front of it.
-        if (y > 0) { const door = (c: number) => [0, 1].every((k) => this.keep.has(key(ux(c), y + k, uz(c))) && !g.has(ux(c), y + k, uz(c))); let now = [...cells[i]]; for (let n = 0; n < 8 && now.length; n++) { const next: number[] = []; for (const c of now) for (const o of [1, -1, 256, -256]) if (!all.has(c + o) && door(c + o)) { all.add(c + o); next.push(c + o); } now = next; } }
+        // A doorway needs a floor too. Upstairs you would fall through the gap, on the ground you would see bare grass. Outdoors, with nothing overhead, the ground stays as it is.
+        { const lid = (c: number) => { for (let k = 2; k < 90; k++) if (g.has(ux(c), y + k, uz(c))) return true; return specs.some((q, j) => q.y > y && cells[j].has(c)); };
+          const door = (c: number) => [0, 1].every((k) => this.keep.has(key(ux(c), y + k, uz(c))) && !g.has(ux(c), y + k, uz(c))) && (y > 0 || lid(c)); let now = [...cells[i]]; for (let n = 0; n < (y > 0 ? 8 : 40) && now.length; n++) { const next: number[] = []; for (const c of now) for (const o of [1, -1, 256, -256]) if (!all.has(c + o) && door(c + o)) { all.add(c + o); next.push(c + o); } now = next; } }
         return all; };
       const lay = () => { for (const i of here) for (const c of edge(i)) if (!g.has(ux(c), y - 1, uz(c)) && !this.keep.has(key(ux(c), y - 1, uz(c)))) { const b = rose(i, ux(c), uz(c)) ?? specs[i].floor ?? p.floor; this.set(ux(c), y - 1, uz(c), b); used.add(b); } };
       this.step('floors', `Floor the ${listed(here.map((i) => specs[i].name))}`, '', lay, { cut: most(here.map((i) => specs[i].y + specs[i].h)), limit: 1e9 });

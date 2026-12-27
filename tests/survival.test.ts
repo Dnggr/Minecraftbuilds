@@ -5,7 +5,7 @@ import { generate } from '../src/engine/generate';
 import { SWAPS, effort, swapOf, thrifty, tripOf } from '../src/engine/survival';
 import { parse } from '../src/store';
 
-const some = CATALOG.filter((m, i) => (m.type === 'wonder' && m.v === 12) || i % 60 === 7);
+const some = CATALOG.filter((m, i) => (m.type === 'wonder' && m.v === 13) || i % 60 === 7);
 describe('survival', () => {
   it('knows where blocks come from', () => { for (const [id, t] of [['oak_planks', 'overworld'], ['white_concrete', 'overworld'], ['gold_block', 'overworld'], ['smooth_quartz_stairs', 'nether'], ['polished_blackstone', 'nether'], ['observer', 'nether'], ['purpur_block', 'end'], ['end_rod', 'end'], ['ender_chest', 'nether']] as const) expect(tripOf(id), id).toBe(t); });
   it('uses nothing that only creative mode or commands can give', () => { const never = /^(bedrock|barrier|light$|structure_|jigsaw|.*command_block|spawner|trial_spawner|vault|budding_amethyst|reinforced_deepslate|petrified_oak_slab|infested_|end_portal|nether_portal|end_gateway|frosted_ice|player_head|suspicious_|chorus_plant|test_)/; expect(Object.keys(BLOCKS).filter((id) => never.test(id))).toEqual([]); });
