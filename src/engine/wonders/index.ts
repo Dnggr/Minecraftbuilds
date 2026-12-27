@@ -1,3 +1,5 @@
+import { beetle, boombox, flyingCarpet, grandPiano, silentFace, twinKoi } from './spectacles';
+import { plagueDoctor, poseidon, pumpkinManor, royalCake, treeFrog, walrusKing } from './sovereigns';
 import { camera, diver, paperCrane, pineapple, ramenBowl, twoWings } from './curios';
 import { cauldron, mimic, nightBat, pegasus, scorpion, winterStag } from './prowlers';
 import { anubis, brokenCube, crabKing, guitarHotel, luckyCat, medusa } from './icons';
@@ -131,6 +133,18 @@ export const WONDERS: Wonder[] = [
   { style: 'desert', name: 'The Scorpion King', words: 'scorpion sting claws palace dome black gold', look: { turn: 32, rise: 0.24 }, make: scorpion },
   { style: 'classical', name: 'Pegasus Rising', words: 'pegasus winged horse temple greek marble', look: { turn: 14, rise: 0.1 }, make: pegasus },
   { style: 'tropical', name: 'Pineapple Palace', words: 'pineapple fruit beach sunglasses juice holiday', look: { turn: 18, rise: 0.12 }, make: pineapple },
+  { style: 'medieval', name: 'The Plague Doctor', words: 'plague doctor mask beak hat raven potion staff', look: { turn: 30, rise: 0.12 }, make: plagueDoctor },
+  { style: 'gothic', name: 'Pumpkin Manor', words: 'pumpkin halloween jack haunted house manor grin', look: { turn: 16, rise: 0.12 }, make: pumpkinManor },
+  { style: 'fantasy', name: 'The Royal Cake', words: 'cake birthday candles sweets candy party castle', look: { turn: 30, rise: 0.24 }, make: royalCake },
+  { style: 'nordic', name: 'The Walrus King', words: 'walrus tusks ice crown seal arctic cape', look: { ground: 'snow_block', turn: 26, rise: 0.16 }, make: walrusKing },
+  { style: 'steampunk', name: 'The Clockwork Beetle', words: 'beetle insect scarab wings gears horn copper', look: { turn: 34, rise: 0.26 }, make: beetle },
+  { style: 'cyberpunk', name: 'The Boombox', words: 'boombox radio music speaker stereo dance club', look: { turn: 20, rise: 0.2 }, make: boombox },
+  { style: 'modern', name: 'The Grand Piano', words: 'piano music concert hall keys notes', look: { turn: 34, rise: 0.26 }, make: grandPiano },
+  { style: 'brutalist', name: 'The Silent Face', words: 'face head statue concrete broken tear monument', look: { turn: -16, rise: 0.08 }, make: silentFace },
+  { style: 'japanese', name: 'The Twin Koi', words: 'koi fish carp pond pagoda yin yang', look: { turn: 24, rise: 0.2 }, make: twinKoi },
+  { style: 'desert', name: 'The Flying Carpet', words: 'carpet aladdin palace dome storm magic sultan', look: { turn: 26, rise: 0.22 }, make: flyingCarpet },
+  { style: 'classical', name: 'Poseidon Rising', words: 'poseidon neptune sea god trident waves dolphins', look: { ground: 'water', turn: 16, rise: 0.12 }, make: poseidon },
+  { style: 'tropical', name: 'The Tree Frog', words: 'frog red eyes jungle rainforest leaf toad', look: { turn: 26, rise: 0.2 }, make: treeFrog },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {
