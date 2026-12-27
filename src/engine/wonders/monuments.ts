@@ -68,7 +68,7 @@ export function sphinx(w: Sculptor) {
   w.repaint(box(-40, 0, -40, 40, 0, 45), (_x, _y, _z, was) => (was === 'dead_bush' ? 'cut_sandstone' : null));
   w.hole(-1, 0, -12, 1, 2, -12);
   w.step('rooms', 'Divide the lion', 'One thick wall splits the lower hall into a front hall and a tomb. Leave a doorway three blocks wide in its middle.', () => { for (let x = -13; x <= 13; x++) for (let y = 0; y < 8; y++) if (torso.at(x, y, -12) < -0.6) w.put(x, y, -12, 'cut_sandstone'); }, { cut: 7 });
-  w.fitOut([{ name: 'front hall', kind: 'throne', y: 0, h: 7, at: [0, -3], floor: 'cut_sandstone' }, { name: 'tomb', kind: 'gallery', y: 0, h: 7, at: [0, -20], floor: 'cut_sandstone' }, { name: 'priests\' hall', kind: 'library', y: 8, h: 8, at: [0, -14] }, { name: 'chest chamber', kind: 'gallery', y: 17, h: 10, at: [0, 0], where: (_x, z) => z > -7 }, { name: 'head chamber', kind: 'lookout', y: 28, h: 8, at: [0, 0] }], [[0, 2], [2, 3], [3, 4]]);
+  w.fitOut([{ name: 'front hall', kind: 'throne', y: 0, h: 7, at: [0, -3], floor: 'cut_sandstone' }, { name: 'tomb', kind: 'gallery', y: 0, h: 7, at: [0, -20], floor: 'cut_sandstone' }, { name: 'priests\' hall', kind: 'library', y: 8, h: 8, at: [0, -14] }, { name: 'chest chamber', kind: 'gallery', y: 17, h: 10, at: [0, 0] }, { name: 'head chamber', kind: 'lookout', y: 28, h: 8, at: [0, 0] }], [[0, 2], [2, 3], [3, 4]]);
 }
 
 /** A worm the size of a tower, bursting out of the dunes over a ruined outpost. */

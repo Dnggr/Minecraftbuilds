@@ -1,3 +1,5 @@
+import { banyanHouse, hundredCubes, lakeVilla, merchantRiad, redBathhouse, waterfallHouse } from './estates';
+import { balloonHouse, blackthorn, bootHouse, jarlHall, neonStack, rosewoodHall } from './manors';
 import { beetle, boombox, flyingCarpet, grandPiano, silentFace, twinKoi } from './spectacles';
 import { plagueDoctor, poseidon, pumpkinManor, royalCake, treeFrog, walrusKing } from './sovereigns';
 import { camera, diver, paperCrane, pineapple, ramenBowl, twoWings } from './curios';
@@ -145,6 +147,18 @@ export const WONDERS: Wonder[] = [
   { style: 'desert', name: 'The Flying Carpet', words: 'carpet aladdin palace dome storm magic sultan', look: { turn: 26, rise: 0.22 }, make: flyingCarpet },
   { style: 'classical', name: 'Poseidon Rising', words: 'poseidon neptune sea god trident waves dolphins', look: { ground: 'water', turn: 16, rise: 0.12 }, make: poseidon },
   { style: 'tropical', name: 'The Tree Frog', words: 'frog red eyes jungle rainforest leaf toad', look: { turn: 26, rise: 0.2 }, make: treeFrog },
+  { style: 'medieval', name: 'Rosewood Hall', words: 'house manor mansion timber tudor estate roses garden', look: { turn: 24, rise: 0.3 }, make: rosewoodHall },
+  { style: 'gothic', name: 'Blackthorn Mansion', words: 'house mansion victorian haunted tower porch', look: { turn: 26, rise: 0.2 }, make: blackthorn },
+  { style: 'fantasy', name: 'The Old Boot House', words: 'house boot shoe giant fairy tale thatched', look: { turn: 34, rise: 0.16 }, make: bootHouse },
+  { style: 'nordic', name: 'The Hall of the Jarl', words: 'house longhouse viking mead hall dragon log', look: { turn: 34, rise: 0.24 }, make: jarlHall },
+  { style: 'steampunk', name: 'The Balloon House', words: 'house balloons flying copper propeller anchor', look: { ground: 'grass_block', turn: 24, rise: 0.1 }, make: balloonHouse },
+  { style: 'cyberpunk', name: 'The Neon Stack', words: 'house stacked homes tower neon street penthouse', look: { turn: 28, rise: 0.14 }, make: neonStack },
+  { style: 'modern', name: 'The Waterfall House', words: 'house villa mansion cliff pool river luxury glass', look: { turn: 28, rise: 0.24 }, make: waterfallHouse },
+  { style: 'brutalist', name: 'The Hundred Cubes', words: 'house flats terrace concrete habitat gardens cubes', look: { turn: 30, rise: 0.26 }, make: hundredCubes },
+  { style: 'japanese', name: 'The Red Bathhouse', words: 'house bathhouse onsen ryokan inn bridge steam lanterns', look: { turn: 24, rise: 0.22 }, make: redBathhouse },
+  { style: 'desert', name: 'The Merchant Riad', words: 'house riad courtyard palace wind tower dome market', look: { turn: 28, rise: 0.42 }, make: merchantRiad },
+  { style: 'classical', name: 'The Lake Villa', words: 'house villa rotunda dome columns palladian mansion lake', look: { turn: 32, rise: 0.3 }, make: lakeVilla },
+  { style: 'tropical', name: 'The Banyan House', words: 'treehouse tree house jungle huts bridges lagoon', look: { turn: 20, rise: 0.12 }, make: banyanHouse },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {

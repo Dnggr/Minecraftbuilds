@@ -213,6 +213,8 @@ export class Sculptor {
       const edge = (i: number) => { const all = new Set(cells[i]); for (const c of cells[i]) for (const o of [1, -1, 256, -256]) if (!g.has(ux(c + o), y, uz(c + o)) && !this.keep.has(key(ux(c + o), y, uz(c + o))) && (!specs[i].where || specs[i].where!(ux(c + o), uz(c + o)))) all.add(c + o);
         // Under a dome the wall one layer down stands further out, so the floor has to reach under it.
         for (let n = 0; n < 3; n++) for (const c of [...all]) if (!g.has(ux(c), y - 1, uz(c))) for (const o of [1, -1, 256, -256]) if (g.has(ux(c + o), y, uz(c + o)) && !g.has(ux(c + o), y - 1, uz(c + o))) all.add(c + o);
+        // An upstairs doorway needs a floor too, or you fall through the gap in front of it.
+        if (y > 0) { const door = (c: number) => [0, 1].every((k) => this.keep.has(key(ux(c), y + k, uz(c))) && !g.has(ux(c), y + k, uz(c))); let now = [...cells[i]]; for (let n = 0; n < 8 && now.length; n++) { const next: number[] = []; for (const c of now) for (const o of [1, -1, 256, -256]) if (!all.has(c + o) && door(c + o)) { all.add(c + o); next.push(c + o); } now = next; } }
         return all; };
       const lay = () => { for (const i of here) for (const c of edge(i)) if (!g.has(ux(c), y - 1, uz(c)) && !this.keep.has(key(ux(c), y - 1, uz(c)))) { const b = rose(i, ux(c), uz(c)) ?? specs[i].floor ?? p.floor; this.set(ux(c), y - 1, uz(c), b); used.add(b); } };
       this.step('floors', `Floor the ${listed(here.map((i) => specs[i].name))}`, '', lay, { cut: most(here.map((i) => specs[i].y + specs[i].h)), limit: 1e9 });

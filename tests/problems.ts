@@ -63,6 +63,12 @@ export function problemsOf(b: ReturnType<typeof generateRaw>): string[] {
     if (!free.length || got / free.length < 0.8) problems.push(`${nm}: only ${got} of ${free.length} floor blocks reachable`);
     const dark = free.filter((c) => lv(ux(c), r.y, uz(c)) < 1).length;
     if (dark) problems.push(`${nm}: ${dark} dark floor blocks`);
+    // Upstairs, nobody may fall through a gap in front of a doorway. The shaft of a spiral stair is the one exception.
+    if (r.y > 0) {
+      const gaps = new Set<string>(), stair = (x: number, z: number) => { for (let a = -2; a <= 2; a++) for (let e = -2; e <= 2; e++) for (let y = r.y - 3; y <= r.y; y++) if (g.get(x + a, y, z + e)?.b.endsWith('_stairs')) return true; return false; };
+      for (const c of cells) for (let f = 0; f < 4; f++) { const x = ux(c) + DX[f], z = uz(c) + DZ[f]; if (![1, 0, -1, -2, -3].some((k) => g.has(x, r.y + k, z)) && !stair(x, z)) gaps.add(`${x},${r.y},${z}`); }
+      if (gaps.size) problems.push(`${nm}: no floor at ${gaps.size} places, such as ${[...gaps][0]}`);
+    }
     const things = new Set(b.cells.filter((c) => c.y === r.y && r.cells.has((c.z + 128) * 256 + c.x + 128) && b.steps[c.step].phase === 'furniture').map((c) => c.b));
     if (things.size < 2) problems.push(`${nm}: only ${things.size} kinds of furniture`);
   }
