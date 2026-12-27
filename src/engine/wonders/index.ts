@@ -1,3 +1,5 @@
+import { crowManor, copperMill, neonTavern, roseManor, skyportInn, stavePagoda } from './perches';
+import { blossomCliff, glassKeep, islandVilla, lagoonWorkshop, silentConcrete, sunHacienda } from './harbours';
 import { blackPines, clockmaker, neonTea, neonVespers, starAlchemist, stillWater } from './fusions';
 import { duneVilla, jungleBunker, lagoonHouse, mossBurrow, palmHouse, wisteriaCottage } from './hybrids';
 import { banyanHouse, hundredCubes, lakeVilla, merchantRiad, redBathhouse, waterfallHouse } from './estates';
@@ -173,6 +175,18 @@ export const WONDERS: Wonder[] = [
   { style: 'desert', mix: 'modern', name: 'The Dune Villa', words: 'house mixed organic shell curves pool sails sand oasis', look: { turn: 20, rise: 0.24 }, make: duneVilla },
   { style: 'classical', mix: 'tropical', name: 'The Palm House', words: 'house mixed glasshouse conservatory botanical dome jungle', look: { turn: 26, rise: 0.24 }, make: palmHouse },
   { style: 'tropical', mix: 'japanese', name: 'The Lagoon House', words: 'house mixed overwater bungalow torii gate straw roof bridge', look: { turn: 22, rise: 0.24 }, make: lagoonHouse },
+  { style: 'medieval', mix: 'steampunk', name: 'The Copper Mill', words: 'house mixed watermill windmill river crag wheel gears', look: { turn: 28, rise: 0.2 }, make: copperMill },
+  { style: 'gothic', mix: 'medieval', name: 'The Crow Manor', words: 'house mixed victorian autumn ivy mansion orange tower', look: { turn: 24, rise: 0.16 }, make: crowManor },
+  { style: 'fantasy', mix: 'classical', name: 'The Rose Manor', words: 'house mixed pink victorian greenhouse roses palace turret', look: { turn: 20, rise: 0.2 }, make: roseManor },
+  { style: 'nordic', mix: 'japanese', name: 'The Stave Pagoda', words: 'house mixed stave viking temple dragon heads torii snow', look: { turn: 28, rise: 0.18 }, make: stavePagoda },
+  { style: 'steampunk', mix: 'fantasy', name: 'The Skyport Inn', words: 'house mixed airship balloon tall crooked inn mushrooms', look: { turn: 26, rise: 0.14 }, make: skyportInn },
+  { style: 'cyberpunk', mix: 'medieval', name: 'The Neon Tavern', words: 'house mixed pub beer mug timber street signs old town', look: { turn: 26, rise: 0.18 }, make: neonTavern },
+  { style: 'modern', mix: 'medieval', name: 'The Glass Keep', words: 'house mixed castle ruin glass boxes pool roof garden', look: { turn: 24, rise: 0.22 }, make: glassKeep },
+  { style: 'brutalist', mix: 'japanese', name: 'The Silent Concrete House', words: 'house mixed concrete circle mirror pool cherry zen', look: { turn: 24, rise: 0.24 }, make: silentConcrete },
+  { style: 'japanese', mix: 'fantasy', name: 'The Blossom Cliff House', words: 'house mixed cliff stilts waterfall cherry pink', look: { turn: 22, rise: 0.12 }, make: blossomCliff },
+  { style: 'desert', mix: 'classical', name: 'The Sun Hacienda', words: 'house mixed spanish mediterranean courtyard arches sunflowers bell', look: { turn: 28, rise: 0.34 }, make: sunHacienda },
+  { style: 'classical', mix: 'fantasy', name: 'The Island Villa', words: 'house mixed mediterranean island sea rock stairs italian', look: { turn: 28, rise: 0.14 }, make: islandVilla },
+  { style: 'tropical', mix: 'steampunk', name: 'The Lagoon Workshop', words: 'house mixed submarine boat house paddle wheel copper jungle', look: { turn: 26, rise: 0.2 }, make: lagoonWorkshop },
 ];
 export const wondersOf = (style: string) => WONDERS.filter((q) => q.style === style);
 export function buildWonder(style: string, v: number, r: Rng) {

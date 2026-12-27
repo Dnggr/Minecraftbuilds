@@ -1,6 +1,7 @@
 import { generate, plain } from '../src/engine/generate';
 import { facesOf } from '../src/viewer/faces';
 import { describe, expect, it } from 'vitest';
+import { IDEAS } from '../src/data/ideas';
 import { CATALOG } from '../src/engine/catalog';
 import { STYLES } from '../src/engine/styles';
 import { Player, readStep } from '../src/player';
@@ -26,9 +27,9 @@ describe('search', () => {
   it('opens with a mix of styles', () => expect(new Set(find(BLANK).slice(0, 12).map((m) => m.style)).size).toBe(12));
   it('understands the words people use', () => {
     expect(find({ ...BLANK, q: 'viking' }).every((m) => m.style === 'nordic' || m.mix === 'nordic')).toBe(true); expect(find({ ...BLANK, q: 'church' }).every((m) => m.type === 'temple' || m.slug === 'gothic-cathedral-of-spires')).toBe(true);
-    const punk = (s?: string) => s === 'steampunk' || s === 'cyberpunk'; expect(find({ ...BLANK, q: 'punk' }).map((m) => m.slug).sort()).toEqual(CATALOG.filter((m) => punk(m.style) || punk(m.mix)).map((m) => m.slug).sort()); expect(find({ ...BLANK, q: 'brutalism' }).length).toBe(60);
+    const punk = (s?: string) => s === 'steampunk' || s === 'cyberpunk'; expect(find({ ...BLANK, q: 'punk' }).map((m) => m.slug).sort()).toEqual(CATALOG.filter((m) => punk(m.style) || punk(m.mix)).map((m) => m.slug).sort()); expect(find({ ...BLANK, q: 'brutalism' }).length).toBe(61);
     for (const [q, slug] of [['dragon', 'medieval-dragonfall-keep'], ['pirate ship', 'medieval-crimson-galleon'], ['robot', 'cyberpunk-titan-mech'], ['volcano', 'tropical-mount-ember'], ['egypt', 'desert-golden-sphinx'], ['octopus', 'tropical-krakens-wreck'], ['thor', 'nordic-thunder-hammer'], ['wizard', 'fantasy-crooked-spire'], ['train', 'steampunk-iron-colossus-express'], ['kitsune', 'japanese-nine-tailed-fox']]) expect(find({ ...BLANK, q }).map((m) => m.slug), q).toContain(slug);
-    expect(find({ ...BLANK, q: 'Medieval TAVERN' }).length).toBe(3);
+    expect(find({ ...BLANK, q: 'Medieval TAVERN' }).length).toBe(4);
   });
   it('survives odd input', () => { expect(find({ ...BLANK, q: 'zzqx' })).toEqual([]); expect(find({ ...BLANK, q: '  (*[ ' }).length).toBe(CATALOG.length); });
   it('ignores filters that do not exist', () => expect(readQuery('?style=klingon&type=tavern&size=9')).toEqual({ ...BLANK, type: 'tavern' }));
@@ -37,13 +38,14 @@ describe('search', () => {
 });
 describe('catalog', () => {
   it('lists a mixed house under both of its styles', () => {
-    const mixed = CATALOG.filter((m) => m.mix); expect(mixed.length).toBe(12); expect(find({ ...BLANK, style: 'mixed' }).map((m) => m.slug).sort()).toEqual(mixed.map((m) => m.slug).sort()); expect(new Set(mixed.map((m) => m.style)).size).toBe(12);
+    const mixed = CATALOG.filter((m) => m.mix); expect(mixed.length).toBe(24); expect(find({ ...BLANK, style: 'mixed' }).map((m) => m.slug).sort()).toEqual(mixed.map((m) => m.slug).sort()); expect(new Set(mixed.map((m) => m.style)).size).toBe(12);
     for (const m of mixed) { expect(m.mix).not.toBe(m.style); expect(STYLES.some((s) => s.id === m.mix), m.slug).toBe(true); for (const style of [m.style, m.mix!]) expect(find({ ...BLANK, style }), m.slug).toContain(m); }
+    for (const [slug, l] of Object.entries(IDEAS)) { expect(mixed.some((m) => m.slug === slug), slug).toBe(true); for (const [site, , by, url] of l) { expect(by.length).toBeGreaterThan(0); expect(url).toMatch(site === 'YouTube' ? /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/ : /^https:\/\/www\.pinterest\.com\/pin\/\d+\/$/); } }
     expect(find({ ...BLANK, q: 'medieval steampunk' }).map((m) => m.slug)).toContain('medieval-the-clockmaker-house');
   });
-  it('has twelve wonders in every style, all of them big', () => {
+  it('has thirteen wonders in every style, all of them big', () => {
     const l = CATALOG.filter((m) => m.type === 'wonder'), n: Record<string, number> = {}; for (const m of l) n[m.style] = (n[m.style] ?? 0) + 1;
-    expect(Object.values(n)).toEqual(Array(12).fill(12)); for (const m of l) { expect(m.blocks, m.slug).toBeGreaterThan(4500); expect(m.rooms, m.slug).toBeGreaterThanOrEqual(3); expect(m.steps, m.slug).toBeGreaterThanOrEqual(20); }
+    expect(Object.values(n)).toEqual(Array(12).fill(13)); for (const m of l) { expect(m.blocks, m.slug).toBeGreaterThan(4500); expect(m.rooms, m.slug).toBeGreaterThanOrEqual(3); expect(m.steps, m.slug).toBeGreaterThanOrEqual(20); }
   });
   it('has no simple buildings', () => { for (const m of CATALOG) if (m.type !== 'wonder') { expect(m.blocks, m.slug).toBeGreaterThan(2500); expect(m.rooms, m.slug).toBeGreaterThanOrEqual(7); expect(m.steps, m.slug).toBeGreaterThanOrEqual(30); } });
 });

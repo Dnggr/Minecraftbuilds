@@ -1,6 +1,6 @@
 import { effort, perStack, type Trip } from '../engine/survival';
 import { still, type Input } from '../viewer/walk';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CATALOG, LEVELS, SIZES, findBuild, loadBuild, type BuildMeta } from '../engine/catalog';
 import { itemName, type Build } from '../engine/generate';
 import type { FileKind } from '../engine/schematic';
@@ -13,7 +13,8 @@ import { BlockIcon } from './icons';
 import { NotFound } from './misc';
 import { Plan } from './plan';
 import { Stage, useBuild, type StageState } from './stage';
-import { Card, Icon, SaveButton, focusTitle, num, pinterest, typeOf, useTitle } from './util';
+import { IDEAS } from '../data/ideas';
+import { Card, Icon, SaveButton, focusTitle, num, pinterest, youtube, typeOf, useTitle } from './util';
 
 /** Keys for walking. The arrow keys turn, so one hand is enough. */
 const WALK: Record<string, Partial<Input>> = { KeyW: { ahead: 1 }, ArrowUp: { ahead: 1 }, KeyS: { ahead: -1 }, ArrowDown: { ahead: -1 }, KeyA: { side: -1 }, KeyD: { side: 1 }, ArrowLeft: { turn: -1 }, ArrowRight: { turn: 1 }, Space: { up: true }, ShiftLeft: { down: true }, ShiftRight: { down: true }, KeyC: { down: true } };
@@ -86,7 +87,8 @@ function Guide({ m }: { m: BuildMeta }) {
   const start = (i: number, mode: 'all' | 'step' = 'all') => { player?.goto(i, mode); };
   const [walking, setWalking] = useState(false), [room, setRoom] = useState(-1), entry = useRef<HTMLButtonElement>(null);
   const enter = () => { player!.overview(); setRoof(false); setRoom(-1); setWalking(true); if (getComputedStyle(panel.current!).overflowY === 'visible') scrollTo(0, work.current!.offsetTop); };
-  useEffect(() => {
+  // A layout effect, so keys already work in the moment the walk bar shows.
+  useLayoutEffect(() => {
     const v = viewer.current; if (!walking || !v) return;
     if (view !== 'ready') { setWalking(false); return; }
     v.onRoom = setRoom; v.enter();
@@ -195,7 +197,10 @@ function Guide({ m }: { m: BuildMeta }) {
             <p><b>Litematica</b> Put the file in the <code>schematics</code> folder inside your <code>.minecraft</code> folder. In the game, press M and choose Load Schematics.</p>
             <p><b>WorldEdit</b> Put the file in WorldEdit's own <code>schematics</code> folder. In the game, stand in front of the plot, facing north, and type <code>//schem load {m.slug}</code> and then <code>//paste -a</code>. Type <code>//undo</code> to take it back.</p>
           </details>
-          <p class="hint">Want more ideas? <a href={pinterest(m.mix ? `${s.name} ${styleById(m.mix).name}` : s.name, m.mix ? 'house' : t.label)} target="_blank" rel="noopener">See {m.mix ? `${inText(s)} and ${inText(styleById(m.mix))} houses` : `${inText(s)} ${t.plural.toLowerCase()}`} on Pinterest</a></p>
+          <p class="hint">Want more ideas? <a href={pinterest(m.mix ? `${s.name} ${styleById(m.mix).name}` : s.name, m.mix ? 'house' : t.label)} target="_blank" rel="noopener">See {m.mix ? `${inText(s)} and ${inText(styleById(m.mix))} houses` : `${inText(s)} ${t.plural.toLowerCase()}`} on Pinterest</a> or <a href={youtube(m.mix ? `${s.name} ${styleById(m.mix).name}` : s.name, m.mix ? 'house' : t.label)} target="_blank" rel="noopener">watch how others build them on YouTube</a>.</p>
+          {IDEAS[m.slug] && <><h2>Where the ideas came from</h2>
+          <p class="hint">This house is our own design. These builds gave us ideas for it.</p>
+          <ul class="ideas">{IDEAS[m.slug].map(([site, title, by, url]) => <li key={url}><a href={url} target="_blank" rel="noopener">{title}</a> <span>by {by} on {site}</span></li>)}</ul></>}
         </div>}
       </div>
     </div>

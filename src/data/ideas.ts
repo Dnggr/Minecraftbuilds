@@ -1,0 +1,14 @@
+/** Videos and pins that gave ideas for a build: its site, title, maker and address. Nothing is copied from them, and no picture of theirs is used. */
+export const IDEAS: Record<string, ['YouTube' | 'Pinterest', string, string, string][]> = {
+  'medieval-the-copper-mill': [['YouTube', 'How to Build a Fantasy Steampunk House', 'DiddiHD', 'https://www.youtube.com/watch?v=eoRc3TX_m-U'], ['YouTube', 'I Built a Steampunk Fishing House with Water Wheel', 'The AnderMan', 'https://www.youtube.com/watch?v=O0aJ2GMtg7c'], ['Pinterest', 'Gradient steampunk Minecraft medieval build', 'Smurfii__', 'https://www.pinterest.com/pin/626281891944146990/']],
+  'gothic-the-crow-manor': [['Pinterest', 'Minecraft Fantasy Roof Design', 'Noemi Riccio', 'https://www.pinterest.com/pin/29484572552777339/'], ['YouTube', 'Gothic Minecraft House Tutorial', 'Mr4u Building Tutorials', 'https://www.youtube.com/watch?v=e-fBi2kaw2Q']],
+  'fantasy-the-rose-manor': [['YouTube', 'Pink Manor, Victorian Mansion and Greenhouse', 'Fiki & Biki', 'https://www.youtube.com/watch?v=-1xithWFtWI'], ['YouTube', 'How To Build a Grand Victorian Greenhouse', 'general ross', 'https://www.youtube.com/watch?v=LZoylofBUcg']],
+  'nordic-the-stave-pagoda': [['YouTube', 'How to Build a Viking Stave Church', 'thewalkingwhale', 'https://www.youtube.com/watch?v=aZ5L7L8I0Hk'], ['YouTube', 'How to Build a Cherry Blossom Temple', 'MrMattRanger', 'https://www.youtube.com/watch?v=yOf4PAJO6E0']],
+  'steampunk-the-skyport-inn': [['Pinterest', 'Minecraft SteamPunk House', 'GraySun', 'https://www.pinterest.com/pin/936185841306384699/'], ['YouTube', 'Medieval Steampunk House', 'Jax and Wild', 'https://www.youtube.com/watch?v=2BZEXCDwCYQ']],
+  'cyberpunk-the-neon-tavern': [['YouTube', 'Big Medieval House Tutorial', 'BigTonyMC', 'https://www.youtube.com/watch?v=Ep0M2XBB5zE']],
+  'modern-the-glass-keep': [['YouTube', 'Ultimate Minecraft Medieval Mansion With Glass Dome', 'NeatCraft', 'https://www.youtube.com/watch?v=1dZOFliKA3U']],
+  'japanese-the-blossom-cliff-house': [['Pinterest', 'Cherry blossom base', 'eternallyarts', 'https://www.pinterest.com/pin/367324913374353197/'], ['YouTube', 'How to Build Cherry Japanese House', 'MrMattRanger', 'https://www.youtube.com/watch?v=q7sChjnAXUs']],
+  'desert-the-sun-hacienda': [['YouTube', 'Spanish Villa Survival House', 'Gorillo', 'https://www.youtube.com/watch?v=sk8HsJWtY0Q'], ['YouTube', 'Small Mediterranean Villa', 'cozysquirrel', 'https://www.youtube.com/watch?v=kw4WAdzBz3c']],
+  'classical-the-island-villa': [['Pinterest', 'Mediterranean Style Villa on an Island', 'SheraNom', 'https://www.pinterest.com/pin/797066834081388433/']],
+  'tropical-the-lagoon-workshop': [['YouTube', 'I Built a Steampunk Fishing House with Water Wheel', 'The AnderMan', 'https://www.youtube.com/watch?v=O0aJ2GMtg7c']],
+};

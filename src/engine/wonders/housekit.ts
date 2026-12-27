@@ -6,7 +6,7 @@ export interface Wing { x0: number; z0: number; x1: number; z1: number; y0?: num
 /** A place on an outside wall. `c` counts from the middle of the face, `v` from the foot of the wing. Sides: 0 front, 1 right, 2 back, 3 left. */
 export interface Spot { c: number; half: number; v: number; x: number; y: number; z: number; side: number; wing: Wing }
 /** Height of a roof above each column, or NO where there is none. */
-export type Cap = ((x: number, z: number) => number) & { /** Its sides are closed down to the roof below, as on a small roof window. */ closed?: boolean };
+export type Cap = ((x: number, z: number) => number) & { /** Its sides are closed down to the roof below, as on a small roof window. */ closed?: (x: number, z: number) => boolean };
 export const NO = -1e9;
 type Slope = (d: number) => number;
 const slope = (s: number | Slope): Slope => (typeof s === 'number' ? (d) => d * s : s);
@@ -55,7 +55,7 @@ export function roofs(w: Sculptor, caps: Cap[], paint: (x: number, y: number, z:
   const best = (x: number, z: number): [number, Cap] => { let m = NO, c = caps[0]; for (const f of caps) { const v = f(x, z); if (v > m) { m = v; c = f; } } return [m < 0 ? NO : Math.round(m), c]; };
   for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) {
     const [y1, mine] = best(x, z); if (y1 === NO || wings.some((a) => under(a, x, z, 1) && a.y1 > y1)) continue;
-    let y0 = y1 - t + 1; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const own = mine(x + a, z + b), n = own !== NO ? Math.round(own) : mine.closed ? best(x + a, z + b)[0] : NO; if (n !== NO) y0 = Math.min(y0, n + 1); }
+    let y0 = y1 - t + 1; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const own = mine(x + a, z + b), n = own !== NO ? Math.round(own) : mine.closed?.(x, z) ? best(x + a, z + b)[0] : NO; if (n !== NO) y0 = Math.min(y0, n + 1); }
     for (let y = y0; y <= y1; y++) w.put(x, y, z, paint(x, y, z, y1));
   }
 }
@@ -63,7 +63,7 @@ export function roofs(w: Sculptor, caps: Cap[], paint: (x: number, y: number, z:
 export function dormer(x: number, z: number, dir: number, y: number, half: number, deep: number, pitch = 1.2) {
   const [dx, dz] = [[0, 1], [1, 0], [0, -1], [-1, 0]][dir], top = y + half * pitch;
   const cap: Cap = (a, b) => { const d = -((a - x) * dx + (b - z) * dz), u = Math.abs((a - x) * dz + (b - z) * dx); return u > half + 1 || d < -1 || d > deep ? NO : top - u * pitch + 1; };
-  cap.closed = true;
+  cap.closed = (a, b) => (a - x) * dx + (b - z) * dz <= 0; // Not the row in front, or tiles would hang over the window.
   const face = (w: Sculptor, foot: number, wall: string, glass: string, frame: string) => { for (let u = -half; u <= half; u++) { const a = x + u * Math.abs(dz), b = z + u * Math.abs(dx), hi = Math.round(cap(a, b)) - 2; for (let q = foot; q <= hi; q++) w.set(a, q, b, Math.abs(u) === half || q === foot || q === hi ? frame : Math.abs(u) < half - 1 && q > foot + 1 && q < hi ? glass : wall); } };
   return { cap, face };
 }

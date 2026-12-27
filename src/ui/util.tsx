@@ -9,6 +9,7 @@ export const typeOf = (m: { type: string }) => TYPES.find((t) => t.id === m.type
 export const num = (n: number) => n.toLocaleString('en-US');
 export const pic = (slug: string, inside = false) => `/renders/${slug}${inside ? '-inside' : ''}.webp`;
 export const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const youtube = (...words: string[]) => `https://www.youtube.com/results?search_query=${encodeURIComponent(['minecraft', ...words, 'build'].join(' ').toLowerCase())}`;
 export const pinterest = (...words: string[]) => `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(['minecraft', ...words].join(' ').toLowerCase())}`;
 
 // ---- Addresses ----
